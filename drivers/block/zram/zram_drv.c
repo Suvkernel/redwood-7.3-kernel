@@ -673,6 +673,7 @@ static void reset_bdev(struct zram *zram)
 	zram->disk->fops = &zram_devops;
 	kvfree(zram->bitmap);
 	zram->bitmap = NULL;
+	zram->nr_pages = 0;
 }
 
 static ssize_t backing_dev_show(struct device *dev,
@@ -2905,6 +2906,13 @@ static void zram_reset_device(struct zram *zram)
 
 #ifdef CONFIG_ZRAM_MULTI_COMP
 	zram_set_default_recompressor(zram);
+#endif
+
+#ifdef CONFIG_ZRAM_WRITEBACK
+	zram->wb_limit_enable = false;
+	zram->bd_wb_limit = 0;
+	zram->wb_batch_size = 32;
+	zram->compressed_wb = false;
 #endif
 }
 
