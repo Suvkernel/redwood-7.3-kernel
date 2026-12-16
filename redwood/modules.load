@@ -200,7 +200,6 @@ rfkill.ko
 cfg80211.ko
 bluetooth.ko
 hci_uart.ko
-rust_binder.ko
 btqca.ko
 btbcm.ko
 adsp_loader_dlkm.ko

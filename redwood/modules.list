@@ -221,7 +221,6 @@ rpmh-regulator.ko
 rproc_qcom_common.ko
 rq_stats.ko
 rtc-pm8xxx.ko
-rust_binder.ko
 rx_macro_dlkm.ko
 sdpm_clk.ko
 secure_buffer.ko
