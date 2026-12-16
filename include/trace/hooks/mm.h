@@ -112,6 +112,13 @@ DECLARE_HOOK(android_vh_process_madvise,
 DECLARE_RESTRICTED_HOOK(android_rvh_ctl_dirty_rate,
 	TP_PROTO(struct inode *inode),
 	TP_ARGS(inode), 1);
+DECLARE_HOOK(android_vh_customize_thp_gfp_orders,
+	TP_PROTO(gfp_t *gfp_mask, unsigned long *orders, int *order),
+	TP_ARGS(gfp_mask, orders, order));
+struct shmem_inode_info;
+DECLARE_RESTRICTED_HOOK(android_rvh_shmem_get_folio,
+	TP_PROTO(struct shmem_inode_info *info, struct folio **folio, int order),
+	TP_ARGS(info, folio, order), 3);
 #endif /* _TRACE_HOOK_MM_H */
 /* This part must be outside protection */
 #include <trace/define_trace.h>

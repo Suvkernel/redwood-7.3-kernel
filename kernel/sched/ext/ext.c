@@ -954,7 +954,10 @@ static enum scx_enable_state scx_enable_state(void)
 
 static enum scx_enable_state scx_set_enable_state(enum scx_enable_state to)
 {
-	return atomic_xchg(&scx_enable_state_var, to);
+	enum scx_enable_state from = atomic_xchg(&scx_enable_state_var, to);
+
+	trace_android_vh_scx_ops_enable_state(to);
+	return from;
 }
 
 static bool scx_tryset_enable_state(enum scx_enable_state to,

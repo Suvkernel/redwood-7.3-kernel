@@ -86,6 +86,7 @@ static struct vfsmount *shm_mnt __ro_after_init;
 
 #include <linux/uaccess.h>
 
+#include <trace/hooks/mm.h>
 #include "internal.h"
 
 #ifdef CONFIG_ASHMEM
@@ -1959,10 +1960,14 @@ static struct folio *shmem_alloc_folio(gfp_t gfp, int order,
 {
 	struct mempolicy *mpol;
 	pgoff_t ilx;
-	struct folio *folio;
+	struct folio *folio = NULL;
 
 	mpol = shmem_get_pgoff_policy(info, index, order, &ilx);
+	trace_android_rvh_shmem_get_folio(info, &folio, order);
+	if (folio)
+		goto done;
 	folio = folio_alloc_mpol(gfp, order, mpol, ilx, numa_node_id());
+done:
 	mpol_cond_put(mpol);
 
 	return folio;
@@ -6074,3 +6079,45 @@ struct page *shmem_read_mapping_page_gfp(struct address_space *mapping,
 	return page;
 }
 EXPORT_SYMBOL_GPL(shmem_read_mapping_page_gfp);
+
+#ifdef CONFIG_SHMEM
+/*
+ * ANDROID: kgsl process reclaim pushes the shmem-backed GPU buffers of a
+ * process out to swap with this. Carried from android17-6.18, with folios in
+ * place of pages.
+ */
+int reclaim_shmem_address_space(struct address_space *mapping)
+{
+	struct folio *folio;
+	LIST_HEAD(folio_list);
+	XA_STATE(xas, &mapping->i_pages, 0);
+
+	if (!shmem_mapping(mapping))
+		return -EINVAL;
+
+	lru_add_drain();
+
+	rcu_read_lock();
+	xas_for_each(&xas, folio, ULONG_MAX) {
+		if (xas_retry(&xas, folio))
+			continue;
+		if (xa_is_value(folio))
+			continue;
+		if (!folio_isolate_lru(folio))
+			continue;
+
+		list_add(&folio->lru, &folio_list);
+
+		if (need_resched()) {
+			xas_pause(&xas);
+			rcu_read_unlock();
+			cond_resched();
+			rcu_read_lock();
+		}
+	}
+	rcu_read_unlock();
+
+	return reclaim_pages(&folio_list);
+}
+EXPORT_SYMBOL_GPL(reclaim_shmem_address_space);
+#endif
