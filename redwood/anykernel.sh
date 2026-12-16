@@ -35,6 +35,19 @@ if ! grep -aqE "Linux version (6\.18|7\.3)\." $SPLITIMG/kernel 2>/dev/null; then
   abort "! This ROM is not on the 6.18 or 7.3 kernel. Flash a 6.18 ROM first.";
 fi;
 
+# KernelSU in LKM mode puts its ksuinit in the ramdisk as /init, which loads
+# /kernelsu.ko and then runs /init.real. That module is built for the
+# android17-6.18 KMI: its task_struct offsets are wrong on 7.3 and loading it
+# bootloops. Put the real init back and drop the module. Flashing a 6.18 zip
+# or patching boot again with KernelSU brings root back.
+KSU_REMOVED=0;
+if [ -f $RAMDISK/kernelsu.ko ] && [ -f $RAMDISK/init.real ]; then
+  ui_print "- Removing KernelSU (LKM, built for 6.18) from the boot ramdisk";
+  mv -f $RAMDISK/init.real $RAMDISK/init;
+  rm -f $RAMDISK/kernelsu.ko $RAMDISK/ksu_config;
+  KSU_REMOVED=1;
+fi;
+
 # magiskboot takes an FDT-looking blob inside the Image for an appended dtb
 # and would append it again after the new kernel; the dtb is in vendor_boot.
 rm -f $SPLITIMG/kernel_dtb;
@@ -92,4 +105,8 @@ flash_boot;
 ui_print "- Writing dtbo";
 flash_generic dtbo;
 
-ui_print " " "Done. Root (KernelSU/Magisk) in this boot is kept.";
+if [ $KSU_REMOVED = 1 ]; then
+  ui_print " " "Done. KernelSU was removed: its 6.18 module does not fit 7.3.";
+else
+  ui_print " " "Done.";
+fi;

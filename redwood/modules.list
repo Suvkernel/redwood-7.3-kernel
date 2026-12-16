@@ -279,5 +279,4 @@ xiaomi_touch.ko
 zram.ko
 zsmalloc.ko
 sched-cass.ko
-sched-walt.ko
 sched-wlt.ko

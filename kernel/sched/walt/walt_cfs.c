@@ -1198,6 +1198,8 @@ walt_select_task_rq_fair(void *unused, struct task_struct *p, int prev_cpu,
 	update_instruction_data(SELECT_TASK_RQ_FAIR);
 }
 
+/* android18-7.3 has only Rust binder, which has no priority hooks */
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 static void binder_set_priority_hook(void *data,
 				struct binder_transaction *bndrtrans, struct task_struct *task)
 {
@@ -1258,6 +1260,7 @@ static void binder_restore_priority_hook(void *data,
 		wts->boost = bndrtrans->android_vendor_data1;
 	update_instruction_data(BINDER_RESTORE_PRIORITY_HOOK);
 }
+#endif
 
 /*
  * Higher prio mvp can preempt lower prio mvp.
@@ -1665,8 +1668,10 @@ void walt_cfs_init(void)
 {
 	register_trace_android_rvh_select_task_rq_fair(walt_select_task_rq_fair, NULL);
 
+#if IS_ENABLED(CONFIG_ANDROID_BINDER_IPC)
 	register_trace_android_vh_binder_set_priority(binder_set_priority_hook, NULL);
 	register_trace_android_vh_binder_restore_priority(binder_restore_priority_hook, NULL);
+#endif
 
 	register_trace_android_rvh_check_preempt_wakeup_fair(walt_cfs_check_preempt_wakeup_fair,
 			NULL);

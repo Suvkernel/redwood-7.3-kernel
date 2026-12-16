@@ -13,6 +13,10 @@ WORK=${WORK:-$(dirname "$KERNEL")/redwood-73-build}
 TC=${TC:-$WORK/toolchain}
 export JOBS=${JOBS:-$(nproc)}
 BUILD_NUMBER=${BUILD_NUMBER:-1}
+# sched-walt.ko needs the android17 GKI dynamic task_struct size (its
+# per-task data lives past the end of task_struct), which android18-7.3 does
+# not have yet. Off until that is ported: WALT=1 builds it anyway.
+WALT=${WALT:-0}
 BUILD_USER=${BUILD_USER:-build-user}
 BUILD_HOST=${BUILD_HOST:-build-host}
 MODULES_REPO=${MODULES_REPO:-https://github.com/Suvkernel/redwood-7.3-modules}
@@ -200,7 +204,7 @@ step_modules() {
 		log "build-$s.sh (logs in $WORK/vb)"
 		bash "$b/build-$s.sh"
 	done
-	build_walt
+	[ "$WALT" = 1 ] && build_walt
 	collect_modules
 }
 
