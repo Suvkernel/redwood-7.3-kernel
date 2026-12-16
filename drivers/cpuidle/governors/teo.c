@@ -104,6 +104,7 @@
 #include <linux/cpuidle.h>
 #include <linux/jiffies.h>
 #include <linux/kernel.h>
+#include <linux/moduleparam.h>
 #include <linux/sched/clock.h>
 #include <linux/tick.h>
 
@@ -121,6 +122,48 @@
  */
 #define PULSE		1024
 #define DECAY_SHIFT	3
+
+/*
+ * How strongly teo prefers the deeper candidate state, in percent. teo falls
+ * back to a shallower state when the early wakeups ("intercepts") seen for
+ * shallower states outweigh the hits for the candidate and deeper ones. At
+ * 100 that is the upstream rule; above 100 the intercepts must outweigh them
+ * by that much more before teo gives up on the deeper state, so it sleeps
+ * deeper more often. Writable at runtime for A/B tests:
+ * /sys/module/teo/parameters/deep_bias
+ */
+static unsigned int deep_bias = 100;
+module_param(deep_bias, uint, 0644);
+MODULE_PARM_DESC(deep_bias, "Percent bias towards the deeper idle state (100 = upstream)");
+
+/*
+ * With the screen off, let the tick stop more readily. At HZ=250 a running tick
+ * wakes the CPU every 4 ms, which is the target residency of the little
+ * cluster's deepest state, so while teo keeps the tick running that state is
+ * out of reach. teo keeps it running when most recent wakeups came early; with
+ * the screen off nothing is waiting on that latency, so the tick is allowed to
+ * stop and the time till the next timer decides. The screen state comes from
+ * teo_set_screen_off(), called by the panel notifier client (sched_cass).
+ * Screen on: upstream rules, unchanged.
+ */
+static bool screen_off;
+module_param(screen_off, bool, 0444);
+MODULE_PARM_DESC(screen_off, "Screen is off (set by the panel notifier)");
+
+static bool screen_off_tick = true;
+module_param(screen_off_tick, bool, 0644);
+MODULE_PARM_DESC(screen_off_tick, "With the screen off, stop the tick more readily");
+
+void teo_set_screen_off(bool off)
+{
+	WRITE_ONCE(screen_off, off);
+}
+EXPORT_SYMBOL_GPL(teo_set_screen_off);
+
+static inline bool teo_relax_tick(void)
+{
+	return READ_ONCE(screen_off) && READ_ONCE(screen_off_tick);
+}
 
 /**
  * struct teo_bin - Metrics used by the TEO cpuidle governor.
@@ -406,7 +449,8 @@ static int teo_select(struct cpuidle_driver *drv, struct cpuidle_device *dev,
 	 * all of the deeper states, a shallower idle state is likely to be a
 	 * better choice.
 	 */
-	if (2 * idx_intercept_sum > cpu_data->total - idx_hit_sum) {
+	if (200ULL * idx_intercept_sum >
+	    (u64)(cpu_data->total - idx_hit_sum) * READ_ONCE(deep_bias)) {
 		/*
 		 * Look for the deepest enabled idle state, at most as deep as
 		 * the one with the maximum intercepts metric, whose target
@@ -456,7 +500,7 @@ static int teo_select(struct cpuidle_driver *drv, struct cpuidle_device *dev,
 	 * shallow idle states regardless of the wakeup type, so the sleep
 	 * length need not be known in that case.
 	 */
-	if (!tick_nohz_tick_stopped() && (!idx ||
+	if (!tick_nohz_tick_stopped() && !teo_relax_tick() && (!idx ||
 	     drv->states[idx].target_residency_ns < RESIDENCY_THRESHOLD_NS) &&
 	    (2 * cpu_data->short_idles >= cpu_data->total ||
 	     latency_req < LATENCY_THRESHOLD_NS))
@@ -505,7 +549,8 @@ static int teo_select(struct cpuidle_driver *drv, struct cpuidle_device *dev,
 	 * total wakeup events, do not stop the tick.
 	 */
 	if (drv->states[idx].target_residency_ns < TICK_NSEC &&
-	    3 * cpu_data->tick_intercepts >= 2 * cpu_data->total)
+	    3 * cpu_data->tick_intercepts >= 2 * cpu_data->total &&
+	    !teo_relax_tick())
 		duration_ns = TICK_NSEC / 2;
 
 end:
