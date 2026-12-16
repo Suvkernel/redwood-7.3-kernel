@@ -294,6 +294,9 @@ static int gpio_shared_of_traverse(struct device_node *curr)
 
 static int gpio_shared_of_scan(void)
 {
+	if (!IS_ENABLED(CONFIG_GPIO_SHARED_OF_SCAN))
+		return 0;
+
 	if (of_root)
 		return gpio_shared_of_traverse(of_root);
 

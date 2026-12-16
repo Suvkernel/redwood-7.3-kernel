@@ -50,6 +50,18 @@ config GPIO_SHARED
 	depends on HAVE_SHARED_GPIOS || COMPILE_TEST
 	select AUXILIARY_BUS
 
+config GPIO_SHARED_OF_SCAN
+	bool "Look for GPIOs shared between device tree nodes"
+	depends on GPIO_SHARED
+	default y
+	help
+	  Scan the device tree at boot for GPIOs that more than one node
+	  references, and hand those out through the shared GPIO proxy.
+	  Say N for device trees that list the same GPIO in several
+	  alternative nodes of which only one is used (several panel
+	  variants on one reset line, say), whose drivers request it
+	  without a consumer device: with the scan they get -EOPNOTSUPP.
+
 config DEBUG_GPIO
 	bool "Debug GPIO calls"
 	depends on DEBUG_KERNEL
