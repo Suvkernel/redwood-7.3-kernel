@@ -25,6 +25,7 @@
 #include <linux/uio.h>
 #include <linux/delay.h>
 #include <linux/bitops.h>
+#include <trace/hooks/sound.h>
 
 #include "pcm_local.h"
 
@@ -1466,11 +1467,17 @@ static int snd_pcm_pre_start(struct snd_pcm_substream *substream,
 			     snd_pcm_state_t state)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
+	bool no_buffer = false;
+
 	if (runtime->state != SNDRV_PCM_STATE_PREPARED)
 		return -EBADFD;
+
+	trace_android_vh_snd_pcm_check_no_buffer(substream, &no_buffer);
 	if (atomic_read(&runtime->buffer_accessing) < 0)
 		return -EBADFD; /* during hw_params, hw_free or prepare */
+
 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK &&
+	    !no_buffer &&
 	    !snd_pcm_playback_data(substream))
 		return -EPIPE;
 	runtime->trigger_tstamp_latched = false;
@@ -3402,6 +3409,22 @@ static int snd_pcm_forward_ioctl(struct snd_pcm_substream *substream,
 	return result < 0 ? result : 0;
 }
 
+/*
+ * Qualcomm's listen (LSM) PCMs take their own ioctls, of type 'U', which
+ * the sound trigger HAL issues on the PCM node. Hand those to the driver.
+ */
+static long snd_pcm_vendor_ioctl(struct snd_pcm_substream *substream,
+				 unsigned int cmd, void __user *arg)
+{
+	if (!substream || PCM_RUNTIME_CHECK(substream))
+		return -ENXIO;
+	if (substream->runtime->state == SNDRV_PCM_STATE_DISCONNECTED)
+		return -EBADFD;
+	if (!substream->ops->ioctl)
+		return -ENOTTY;
+	return substream->ops->ioctl(substream, cmd, (void __force *)arg);
+}
+
 static int snd_pcm_common_ioctl(struct file *file,
 				 struct snd_pcm_substream *substream,
 				 unsigned int cmd, void __user *arg)
@@ -3517,6 +3540,10 @@ static long snd_pcm_ioctl(struct file *file, unsigned int cmd,
 	struct snd_pcm_file *pcm_file;
 
 	pcm_file = file->private_data;
+
+	if (_IOC_TYPE(cmd) == 'U')
+		return snd_pcm_vendor_ioctl(pcm_file->substream, cmd,
+					    (void __user *)arg);
 
 	if (((cmd >> 8) & 0xff) != 'A')
 		return -ENOTTY;

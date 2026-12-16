@@ -54,3 +54,6 @@ $(obj)/extra-certs.c: $(CONFIG_CFG80211_EXTRA_REGDB_KEYDIR) \
 	  ) > $@)
 
 clean-files += shipped-certs.c extra-certs.c
+
+# Qualcomm (from 6.12 soc-repo)
+ccflags-y += -I$(src)

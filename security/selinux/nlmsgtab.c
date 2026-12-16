@@ -166,7 +166,8 @@ static int nlmsg_perm(u16 nlmsg_type, u32 *perm, const struct nlmsg_perm *tab,
 	return err;
 }
 
-int selinux_nlmsg_lookup(u16 sclass, u16 nlmsg_type, u32 *perm)
+static int __selinux_nlmsg_lookup(u16 sclass, u16 nlmsg_type, u32 *perm,
+				  bool xperm)
 {
 	/* While it is possible to add a similar permission to other netlink
 	 * classes, note that the extended permission value is matched against
@@ -184,7 +185,7 @@ int selinux_nlmsg_lookup(u16 sclass, u16 nlmsg_type, u32 *perm)
 		 */
 		BUILD_BUG_ON(RTM_MAX != (RTM_NEWTUNNEL + 3));
 
-		if (selinux_policycap_netlink_xperm()) {
+		if (xperm) {
 			*perm = NETLINK_ROUTE_SOCKET__NLMSG;
 			return 0;
 		}
@@ -192,7 +193,7 @@ int selinux_nlmsg_lookup(u16 sclass, u16 nlmsg_type, u32 *perm)
 				  sizeof(nlmsg_route_perms));
 		break;
 	case SECCLASS_NETLINK_TCPDIAG_SOCKET:
-		if (selinux_policycap_netlink_xperm()) {
+		if (xperm) {
 			*perm = NETLINK_TCPDIAG_SOCKET__NLMSG;
 			return 0;
 		}
@@ -206,7 +207,7 @@ int selinux_nlmsg_lookup(u16 sclass, u16 nlmsg_type, u32 *perm)
 		 */
 		BUILD_BUG_ON(XFRM_MSG_MAX != XFRM_MSG_MIGRATE_STATE);
 
-		if (selinux_policycap_netlink_xperm()) {
+		if (xperm) {
 			*perm = NETLINK_XFRM_SOCKET__NLMSG;
 			return 0;
 		}
@@ -214,7 +215,7 @@ int selinux_nlmsg_lookup(u16 sclass, u16 nlmsg_type, u32 *perm)
 				  sizeof(nlmsg_xfrm_perms));
 		break;
 	case SECCLASS_NETLINK_AUDIT_SOCKET:
-		if (selinux_policycap_netlink_xperm()) {
+		if (xperm) {
 			*perm = NETLINK_AUDIT_SOCKET__NLMSG;
 			return 0;
 		} else if ((nlmsg_type >= AUDIT_FIRST_USER_MSG &&
@@ -231,4 +232,32 @@ int selinux_nlmsg_lookup(u16 sclass, u16 nlmsg_type, u32 *perm)
 
 	/* No messaging from userspace, or class unknown/unhandled */
 	return -ENOENT;
+}
+
+int selinux_nlmsg_lookup(u16 sclass, u16 nlmsg_type, u32 *perm)
+{
+	return __selinux_nlmsg_lookup(sclass, nlmsg_type, perm,
+				      selinux_policycap_netlink_xperm());
+}
+
+/*
+ * The pre-netlink_xperm mapping as Android policy uses it (the 6.12 ACK
+ * android_netlink_route/getneigh mapping): RTM_GETLINK needs nlmsg_readpriv
+ * and RTM_GETNEIGH/RTM_GETNEIGHTBL need nlmsg_getneigh, so apps never get
+ * MAC addresses or neighbours through the redwood.nlmsg_legacy fallback.
+ */
+int selinux_nlmsg_lookup_legacy(u16 sclass, u16 nlmsg_type, u32 *perm)
+{
+	if (sclass == SECCLASS_NETLINK_ROUTE_SOCKET) {
+		switch (nlmsg_type) {
+		case RTM_GETLINK:
+			*perm = NETLINK_ROUTE_SOCKET__NLMSG_READPRIV;
+			return 0;
+		case RTM_GETNEIGH:
+		case RTM_GETNEIGHTBL:
+			*perm = NETLINK_ROUTE_SOCKET__NLMSG_GETNEIGH;
+			return 0;
+		}
+	}
+	return __selinux_nlmsg_lookup(sclass, nlmsg_type, perm, false);
 }

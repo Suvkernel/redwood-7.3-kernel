@@ -9,3 +9,7 @@ obj-$(CONFIG_HWSPINLOCK_QCOM)		+= qcom_hwspinlock.o
 obj-$(CONFIG_HWSPINLOCK_SPRD)		+= sprd_hwspinlock.o
 obj-$(CONFIG_HWSPINLOCK_STM32)		+= stm32_hwspinlock.o
 obj-$(CONFIG_HWSPINLOCK_SUN6I)		+= sun6i_hwspinlock.o
+obj-$(CONFIG_HSEM_U8500)		+= u8500_hsem.o
+
+# Qualcomm (from 6.12 soc-repo)
+ccflags-y += -I$(src)

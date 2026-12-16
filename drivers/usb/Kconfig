@@ -159,4 +159,10 @@ source "drivers/usb/typec/Kconfig"
 
 source "drivers/usb/roles/Kconfig"
 
+
+# Qualcomm (from 6.12 soc-repo)
+source "drivers/usb/pd/Kconfig"
+source "drivers/usb/repeater/Kconfig"
+source "drivers/usb/redriver/Kconfig"
+
 endif # USB_SUPPORT

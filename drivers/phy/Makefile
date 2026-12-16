@@ -54,3 +54,6 @@ obj-$(CONFIG_GENERIC_PHY)		+= allwinner/	\
 					   tegra/	\
 					   ti/		\
 					   xilinx/
+
+# Qualcomm (from 6.12 soc-repo)
+ccflags-y += -I$(src)

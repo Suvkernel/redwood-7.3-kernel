@@ -183,3 +183,6 @@ endif
 obj-y					+= xilinx/
 obj-$(CONFIG_ARCH_ZYNQ)			+= zynq/
 obj-$(CONFIG_COMMON_CLK_ZYNQMP)         += zynqmp/
+
+# Qualcomm (from 6.12 soc-repo)
+ccflags-y += -I$(src)

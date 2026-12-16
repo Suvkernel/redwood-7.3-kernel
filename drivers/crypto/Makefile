@@ -46,3 +46,6 @@ obj-y += intel/
 obj-y += starfive/
 obj-y += cavium/
 obj-y += ti/
+
+# Qualcomm (from 6.12 soc-repo)
+ccflags-y += -I$(src)

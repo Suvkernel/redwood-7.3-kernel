@@ -41,3 +41,8 @@ obj-$(CONFIG_BLK_DEV_UBLK)			+= ublk_drv.o
 obj-$(CONFIG_BLK_DEV_ZONED_LOOP) += zloop.o
 
 swim_mod-y	:= swim.o swim_asm.o
+
+# Qualcomm (from 6.12 soc-repo)
+ccflags-y += -I$(src)
+virtio_block-objs += virtio_blk.o
+obj-$(CONFIG_VIRTIO_BLK_QTI_CRYPTO) += virtio_blk_qti_crypto.o

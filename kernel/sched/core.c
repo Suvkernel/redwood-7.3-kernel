@@ -1689,7 +1689,12 @@ static unsigned int __maybe_unused sysctl_sched_uclamp_util_max = SCHED_CAPACITY
  * This knob will not override the system default sched_util_clamp_min defined
  * above.
  */
-unsigned int sysctl_sched_uclamp_util_min_rt_default = SCHED_CAPACITY_SCALE;
+/*
+ * redwood: RT tasks get no default floor, as on Pixel. The full floor kept
+ * the prime core at 2.4 GHz; a 25% floor still raised a core on every
+ * 20 ms audio wakeup while the hotword mic is open.
+ */
+unsigned int sysctl_sched_uclamp_util_min_rt_default;
 
 /* All clamps are required to be less or equal than these values */
 static struct uclamp_se uclamp_default[UCLAMP_CNT];

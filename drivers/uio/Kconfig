@@ -175,5 +175,15 @@ config UIO_PCI_GENERIC_SVA
 
 	  This driver binds to PCI devices and exposes them to userspace
 	  via the UIO framework.
+# Qualcomm (from 6.12 soc-repo)
+config UIO_MSM_SHAREDMEM
+	tristate "MSM shared memory driver"
+	default n
+	help
+	  Provides the clients with their respective alloted shared memory
+	  addresses which are used as transport buffer.
+
+	  If you don't know what to do here, say N.
+
 
 endif

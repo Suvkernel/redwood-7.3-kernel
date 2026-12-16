@@ -540,4 +540,8 @@ config NET_TEST
 
 	  If unsure, say N.
 
+
+# Qualcomm (from 6.12 soc-repo)
+source "net/qmsgq/Kconfig"
+
 endif   # if NET

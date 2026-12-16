@@ -207,4 +207,3 @@ config SND_USB_AUDIO_QMI
 source "sound/usb/line6/Kconfig"
 
 endif	# SND_USB
-

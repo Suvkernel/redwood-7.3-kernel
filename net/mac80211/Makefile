@@ -69,3 +69,6 @@ obj-y += tests/
 mac80211-y += wbrf.o
 
 ccflags-y += -DDEBUG
+
+# Qualcomm (from 6.12 soc-repo)
+ccflags-y += -I$(src)

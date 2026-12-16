@@ -6385,6 +6385,27 @@ static int nlmsg_sock_has_extended_perms(struct sock *sk, u32 perms, u16 nlmsg_t
 				      perms, driver, AVC_EXT_NLMSG, xperm, &ad);
 }
 
+/*
+ * redwood: a vendor policy written for kernels before 6.13 only grants
+ * nlmsg_read/nlmsg_write. With the fallback, a netlink message the per-type
+ * nlmsg check refuses still passes if the old mapping allows it, so such a
+ * vendor runs on 6.18 before its policy learns the xperm rules. It is on by
+ * default, since every redwood vendor image is one of those;
+ * redwood.nlmsg_legacy=0 turns it off.
+ */
+static bool nlmsg_legacy_fallback = true;
+
+static int __init nlmsg_legacy_setup(char *s)
+{
+	bool val = true;
+
+	if (*s == '=' && kstrtobool(s + 1, &val))
+		return 0;
+	nlmsg_legacy_fallback = val;
+	return 1;
+}
+__setup("redwood.nlmsg_legacy", nlmsg_legacy_setup);
+
 static int selinux_netlink_send(struct sock *sk, struct sk_buff *skb)
 {
 	int rc = 0;
@@ -6413,6 +6434,14 @@ static int selinux_netlink_send(struct sock *sk, struct sk_buff *skb)
 			if (selinux_policycap_netlink_xperm()) {
 				rc = nlmsg_sock_has_extended_perms(
 					sk, perm, nlh->nlmsg_type);
+				if (rc && nlmsg_legacy_fallback) {
+					u32 lperm;
+
+					if (!selinux_nlmsg_lookup_legacy(sclass,
+							nlh->nlmsg_type, &lperm) &&
+					    !sock_has_perm(sk, lperm))
+						rc = 0;
+				}
 			} else {
 				rc = sock_has_perm(sk, perm);
 			}
