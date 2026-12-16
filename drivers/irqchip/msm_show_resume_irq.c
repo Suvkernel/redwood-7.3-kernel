@@ -108,7 +108,7 @@ static void gic_resume_ds(struct gic_chip_data *gic_data)
 	gic_v3_dist_wait_for_rwp();
 }
 
-static void msm_show_resume_irqs(void)
+static void msm_show_resume_irqs(void *data)
 {
 	unsigned int i;
 	u32 enabled;
@@ -182,6 +182,10 @@ static struct syscore_ops gic_syscore_ops = {
 	.resume = msm_show_resume_irqs,
 };
 
+static struct syscore gic_syscore_ops_syscore = {
+	.ops = &gic_syscore_ops,
+};
+
 static int msm_show_resume_probe(struct platform_device *pdev)
 {
 	base = of_iomap(pdev->dev.of_node, 0);
@@ -192,7 +196,7 @@ static int msm_show_resume_probe(struct platform_device *pdev)
 
 	register_trace_prio_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL, INT_MAX);
 	register_trace_prio_android_vh_cpuidle_psci_exit(gic_s2idle_exit, NULL, INT_MAX);
-	register_syscore_ops(&gic_syscore_ops);
+	register_syscore(&gic_syscore_ops_syscore);
 	register_pm_notifier(&gic_notif_block);
 	register_trace_android_vh_gic_v3_suspend(gic_suspend_ds, NULL);
 	return 0;
@@ -202,7 +206,7 @@ static void  msm_show_resume_remove(struct platform_device *pdev)
 {
 	unregister_trace_android_vh_cpuidle_psci_enter(gic_s2idle_enter, NULL);
 	unregister_trace_android_vh_cpuidle_psci_exit(gic_s2idle_exit, NULL);
-	unregister_syscore_ops(&gic_syscore_ops);
+	unregister_syscore(&gic_syscore_ops_syscore);
 	unregister_trace_android_vh_gic_v3_suspend(gic_suspend_ds, NULL);
 	unregister_pm_notifier(&gic_notif_block);
 	iounmap(base);

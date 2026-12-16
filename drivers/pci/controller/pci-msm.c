@@ -11191,7 +11191,7 @@ static void msm_pcie_write_sm_overrides(void)
  * offline. Must not sleep -- only atomic MMIO and pr_debug/pr_warn are
  * permitted here.
  */
-static void msm_pcie_syscore_resume(void)
+static void msm_pcie_syscore_resume(void *data)
 {
 	if (count != MAX_PCIE_SM_REGS)
 		return;
@@ -11212,6 +11212,10 @@ static void msm_pcie_syscore_resume(void)
 /* .suspend not needed - overrides are re-applied unconditionally on resume */
 static struct syscore_ops msm_pcie_syscore_ops = {
 	.resume = msm_pcie_syscore_resume,
+};
+
+static struct syscore msm_pcie_syscore_ops_syscore = {
+	.ops = &msm_pcie_syscore_ops,
 };
 
 /*
@@ -11261,7 +11265,7 @@ static void __init msm_pcie_sm_override_init(void)
 
 	msm_pcie_write_sm_overrides();
 
-	register_syscore_ops(&msm_pcie_syscore_ops);
+	register_syscore(&msm_pcie_syscore_ops_syscore);
 	pcie_sm_syscore_registered = true;
 }
 
@@ -11273,7 +11277,7 @@ static void __init msm_pcie_sm_override_init(void)
 static void msm_pcie_sm_override_exit(void)
 {
 	if (pcie_sm_syscore_registered) {
-		unregister_syscore_ops(&msm_pcie_syscore_ops);
+		unregister_syscore(&msm_pcie_syscore_ops_syscore);
 		pcie_sm_syscore_registered = false;
 	}
 

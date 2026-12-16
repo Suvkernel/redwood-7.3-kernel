@@ -121,12 +121,12 @@ u64 walt_sched_clock(void)
 	return sched_clock();
 }
 
-static void walt_resume(void)
+static void walt_resume(void *data)
 {
 	walt_clock_suspended = false;
 }
 
-static int walt_suspend(void)
+static int walt_suspend(void *data)
 {
 	sched_clock_last = sched_clock();
 	walt_clock_suspended = true;
@@ -136,6 +136,10 @@ static int walt_suspend(void)
 static struct syscore_ops walt_syscore_ops = {
 	.resume		= walt_resume,
 	.suspend	= walt_suspend
+};
+
+static struct syscore walt_syscore_ops_syscore = {
+	.ops = &walt_syscore_ops,
 };
 
 /*
@@ -6170,7 +6174,7 @@ static void walt_init(struct work_struct *work)
 	if (atomic_cmpxchg(&already_inited, 0, 1))
 		return;
 
-	register_syscore_ops(&walt_syscore_ops);
+	register_syscore(&walt_syscore_ops_syscore);
 	BUG_ON(alloc_related_thread_groups());
 	init_clusters();
 	walt_init_tg_pointers();

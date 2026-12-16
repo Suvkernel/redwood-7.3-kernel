@@ -455,7 +455,7 @@ static irqreturn_t msm_mpm_irq(int irq, void *dev_id)
 }
 
 #ifdef CONFIG_DEEPSLEEP
-static int mpm_suspend(void)
+static int mpm_suspend(void *data)
 {
 	int i;
 	unsigned int reg;
@@ -477,7 +477,7 @@ static int mpm_suspend(void)
 	return 0;
 }
 
-static void mpm_resume(void)
+static void mpm_resume(void *data)
 {
 	int i;
 	unsigned int reg;
@@ -500,6 +500,10 @@ static void mpm_resume(void)
 static struct syscore_ops mpm_syscore_ops = {
 	.suspend = mpm_suspend,
 	.resume = mpm_resume,
+};
+
+static struct syscore mpm_syscore_ops_syscore = {
+	.ops = &mpm_syscore_ops,
 };
 #endif
 
@@ -565,7 +569,7 @@ static int msm_mpm_init(struct device_node *node)
 	}
 
 #ifdef CONFIG_DEEPSLEEP
-	register_syscore_ops(&mpm_syscore_ops);
+	register_syscore(&mpm_syscore_ops_syscore);
 #endif
 
 	return 0;

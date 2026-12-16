@@ -144,7 +144,23 @@ MSM_ACCESSOR(ctl)
 MSM_ACCESSOR(io)
 MSM_ACCESSOR(intr_cfg)
 MSM_ACCESSOR(intr_status)
-MSM_ACCESSOR(intr_target)
+
+/* A zero intr_target_reg means the target bits live in intr_cfg_reg (7.x) */
+static u32 msm_readl_intr_target(struct msm_pinctrl *pctrl,
+				 const struct msm_pingroup *g)
+{
+	u32 reg = g->intr_target_reg ? g->intr_target_reg : g->intr_cfg_reg;
+
+	return readl(pctrl->regs[g->tile] + reg);
+}
+
+static void msm_writel_intr_target(u32 val, struct msm_pinctrl *pctrl,
+				   const struct msm_pingroup *g)
+{
+	u32 reg = g->intr_target_reg ? g->intr_target_reg : g->intr_cfg_reg;
+
+	writel(val, pctrl->regs[g->tile] + reg);
+}
 
 struct msm_gpio_regs {
 	u32 ctl_reg;
@@ -373,6 +389,7 @@ static const struct pinmux_ops msm_pinmux_ops = {
 	.get_functions_count	= msm_get_functions_count,
 	.get_function_name	= msm_get_function_name,
 	.get_function_groups	= msm_get_function_groups,
+	.function_is_gpio	= pinmux_generic_function_is_gpio,
 	.gpio_request_enable	= msm_pinmux_request_gpio,
 	.set_mux		= msm_pinmux_set_mux,
 };
@@ -1907,7 +1924,7 @@ static struct notifier_block pinctrl_notif_block = {
 	.notifier_call = pinctrl_hibernation_notifier,
 };
 
-static int msm_pinctrl_hibernation_suspend(void)
+static int msm_pinctrl_hibernation_suspend(void *data)
 {
 	const struct msm_pingroup *pgroup;
 	struct msm_pinctrl *pctrl = msm_pinctrl_data;
@@ -1972,7 +1989,7 @@ static int msm_pinctrl_hibernation_suspend(void)
 	return 0;
 }
 
-static void msm_pinctrl_hibernation_resume(void)
+static void msm_pinctrl_hibernation_resume(void *data)
 {
 	u32 i, j;
 	const struct msm_pingroup *pgroup;
@@ -2030,6 +2047,10 @@ static void msm_pinctrl_hibernation_resume(void)
 static struct syscore_ops msm_pinctrl_pm_ops = {
 	.suspend = msm_pinctrl_hibernation_suspend,
 	.resume = msm_pinctrl_hibernation_resume,
+};
+
+static struct syscore msm_pinctrl_pm_ops_syscore = {
+	.ops = &msm_pinctrl_pm_ops,
 };
 #endif
 
@@ -2342,7 +2363,7 @@ int msm_pinctrl_probe(struct platform_device *pdev,
 		if (!pctrl->msm_tile_regs)
 			return -ENOMEM;
 	}
-	register_syscore_ops(&msm_pinctrl_pm_ops);
+	register_syscore(&msm_pinctrl_pm_ops_syscore);
 	ret = register_pm_notifier(&pinctrl_notif_block);
 	if (ret)
 		return ret;
