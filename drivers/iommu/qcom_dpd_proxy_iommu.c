@@ -364,7 +364,8 @@ static void setup_adreno_callbacks(struct dpd_smmu_domain *smmu_domain, struct d
 		dev_name(dev));
 }
 
-static int dpd_smmu_attach_dev(struct iommu_domain *domain, struct device *dev)
+static int dpd_smmu_attach_dev(struct iommu_domain *domain, struct device *dev,
+				struct iommu_domain *old)
 {
 	struct dpd_smmu_domain *prev_domain =
 		to_smmu_domain_devices(iommu_get_domain_for_dev(dev));

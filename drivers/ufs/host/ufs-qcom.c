@@ -4130,7 +4130,7 @@ static int ufs_qcom_init(struct ufs_hba *hba)
 	ufs_qcom_init_sysfs(hba);
 	ufs_qcom_init_bus_vote_sysfs(host);
 
-	ut->tcd = devm_thermal_of_cooling_device_register(dev,
+	ut->tcd = devm_thermal_of_child_cooling_device_register(dev,
 							  dev->of_node,
 							  "ufs",
 							  dev,

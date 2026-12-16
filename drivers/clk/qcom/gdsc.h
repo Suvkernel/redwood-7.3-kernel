@@ -10,6 +10,7 @@
 #include <linux/err.h>
 #include <linux/interconnect.h>
 #include <linux/pm_domain.h>
+#include <linux/seq_file.h>
 
 struct regmap;
 struct regulator;

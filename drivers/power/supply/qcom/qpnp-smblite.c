@@ -725,7 +725,7 @@ static int smblite_register_thermal_cooling_device(struct smblite *chip)
 		}
 	}
 
-	tcd = devm_thermal_of_cooling_device_register(chg->dev, chg->dev->of_node,
+	tcd = devm_thermal_of_child_cooling_device_register(chg->dev, chg->dev->of_node,
 					      (char *)chg->batt_psy->desc->name,
 					      chg, &smblite_battery_tcd_ops);
 	if (IS_ERR_OR_NULL(tcd)) {

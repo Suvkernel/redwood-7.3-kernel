@@ -749,7 +749,7 @@ static int msm_mpm_irqchip_init(struct device_node *node,
 
 	msm_mpm_dev_data.domain = irq_domain_create_hierarchy(
 			parent_domain, IRQ_DOMAIN_FLAG_QCOM_MPM_WAKEUP,
-			256, of_node_to_fwnode(node),
+			256, of_fwnode_handle(node),
 			&msm_mpm_chip_domain_ops, (void *)id->data);
 
 	if (!msm_mpm_dev_data.domain)

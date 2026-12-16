@@ -1384,14 +1384,14 @@ static void glink_slatecom_rx_close_ack(struct glink_slatecom *glink,
 	kref_put(&channel->refcount, glink_slatecom_channel_release);
 }
 
-static int glink_slatecom_send(struct rpmsg_endpoint *ept, void *data, int len)
+static int glink_slatecom_send(struct rpmsg_endpoint *ept, const void *data, int len)
 {
 	struct glink_slatecom_channel *channel = to_glink_channel(ept);
 
 	return __glink_slatecom_send(channel, data, len, true);
 }
 
-static int glink_slatecom_trysend(struct rpmsg_endpoint *ept, void *data,
+static int glink_slatecom_trysend(struct rpmsg_endpoint *ept, const void *data,
 								int len)
 {
 	struct glink_slatecom_channel *channel = to_glink_channel(ept);
