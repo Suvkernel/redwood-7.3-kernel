@@ -24,7 +24,7 @@ cfg80211.ko
 clk-dummy.ko
 clk-qcom.ko
 clk-rpmh.ko
-clk-scmi.ko
+scmi-clk.ko
 cmd-db.ko
 cnss_nl.ko
 cnss_prealloc.ko
@@ -132,7 +132,6 @@ pm8941-pwrkey.ko
 pmic-pon-log.ko
 policy_engine.ko
 proxy-consumer.ko
-pwrseq-core.ko
 q6_dlkm.ko
 q6_notifier_dlkm.ko
 q6_pdr_dlkm.ko
