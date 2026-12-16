@@ -132,7 +132,8 @@ static int qcom_scmi_vendor_protocol_init(const struct scmi_protocol_handle *ph)
 	u32 version;
 	int ret;
 
-	ret = ph->xops->version_get(ph, &version);
+	version = ph->version;
+	ret = 0;
 	if (ret == -ETIMEDOUT)
 		ret = -EPROBE_DEFER;
 	if (ret)

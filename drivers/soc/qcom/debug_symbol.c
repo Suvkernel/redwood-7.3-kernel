@@ -90,8 +90,6 @@ bool debug_symbol_available(void)
 		debug_symbol.names = (u8 *)
 						__phys_to_kimg(kinfo->_names_pa);
 		debug_symbol.num_syms = kinfo->num_syms;
-		debug_symbol.relative_base =
-						__phys_to_kimg(kinfo->_relative_pa);
 		debug_symbol.token_table = (char *)
 						__phys_to_kimg(kinfo->_token_table_pa);
 		debug_symbol.token_index = (u16 *)
@@ -154,13 +152,8 @@ tail:
 /* In line with kallsyms_sym_address from kernel/kallsyms.c */
 static unsigned long debug_symbol_sym_address(int idx)
 {
-	if (!IS_ENABLED(CONFIG_KALLSYMS_ABSOLUTE_PERCPU))
-		return debug_symbol.relative_base + (u32)debug_symbol.offsets[idx];
-
-	if (debug_symbol.offsets[idx] >= 0)
-		return debug_symbol.offsets[idx];
-
-	return debug_symbol.relative_base - 1 - debug_symbol.offsets[idx];
+	/* 7.x kallsyms offsets are relative to their own location */
+	return (unsigned long)offset_to_ptr(debug_symbol.offsets + idx);
 }
 
 /* In line with cleanup_symbol_name from kernel/kallsyms.c */

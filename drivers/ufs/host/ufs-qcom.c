@@ -2919,10 +2919,11 @@ static void ufs_qcom_save_host_ptr(struct ufs_hba *hba)
 
 static int tag_to_cpu(struct ufs_hba *hba, unsigned int tag)
 {
-	struct ufshcd_lrb *lrbp = &hba->lrb[tag];
+	/* 7.x keeps the lrb in the SCSI command, there is no hba->lrb[] */
+	struct request *rq = blk_mq_tag_to_rq(hba->host->tag_set.shared_tags, tag);
 
-	if (lrbp && lrbp->cmd && scsi_cmd_to_rq(lrbp->cmd))
-		return blk_mq_rq_cpu(scsi_cmd_to_rq(lrbp->cmd));
+	if (rq)
+		return blk_mq_rq_cpu(rq);
 	return -EINVAL;
 }
 
@@ -6082,7 +6083,7 @@ static int ufs_qcom_init_sysfs(struct ufs_hba *hba)
 }
 
 static void ufs_qcom_hook_send_command(void *param, struct ufs_hba *hba,
-				       struct ufshcd_lrb *lrbp)
+				       struct scsi_cmnd *cmd)
 {
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	unsigned long flags;
@@ -6095,23 +6096,23 @@ static void ufs_qcom_hook_send_command(void *param, struct ufs_hba *hba,
 		spin_unlock_irqrestore(hba->host->host_lock, flags);
 	}
 
-	if (lrbp && lrbp->cmd && lrbp->cmd->cmnd[0]) {
-		struct request *rq = scsi_cmd_to_rq(lrbp->cmd);
+	if (cmd && cmd->cmnd[0]) {
+		struct request *rq = scsi_cmd_to_rq(cmd);
 		int sz = rq ? blk_rq_sectors(rq) : 0;
 
-		ufs_qcom_qos(hba, lrbp->task_tag);
+		ufs_qcom_qos(hba, scsi_cmd_to_rq(cmd)->tag);
 
 		if (!hba->mcq_enabled) {
 			ufs_qcom_log_str(host, "<,%x,%d,%x,%d\n",
-							lrbp->cmd->cmnd[0],
-							lrbp->task_tag,
+							cmd->cmnd[0],
+							scsi_cmd_to_rq(cmd)->tag,
 							ufshcd_readl(hba,
 								REG_UTP_TRANSFER_REQ_DOOR_BELL),
 							sz);
 			if (host->dbg_en)
 				trace_ufs_qcom_command(dev_name(hba->dev), UFS_QCOM_CMD_SEND,
-						lrbp->cmd->cmnd[0],
-						lrbp->task_tag,
+						cmd->cmnd[0],
+						scsi_cmd_to_rq(cmd)->tag,
 						ufshcd_readl(hba,
 							REG_UTP_TRANSFER_REQ_DOOR_BELL),
 						sz);
@@ -6126,14 +6127,14 @@ static void ufs_qcom_hook_send_command(void *param, struct ufs_hba *hba,
 			struct ufs_hw_queue *hwq = &hba->uhq[idx];
 
 			ufs_qcom_log_str(host, "<,%x,%d,%d,%d\n",
-							lrbp->cmd->cmnd[0],
-							lrbp->task_tag,
+							cmd->cmnd[0],
+							scsi_cmd_to_rq(cmd)->tag,
 							hwq->id,
 							sz);
 			if (host->dbg_en)
 				trace_ufs_qcom_command(dev_name(hba->dev), UFS_QCOM_CMD_SEND,
-						lrbp->cmd->cmnd[0],
-						lrbp->task_tag,
+						cmd->cmnd[0],
+						scsi_cmd_to_rq(cmd)->tag,
 						hwq->id,
 						sz);
 		}
@@ -6141,7 +6142,7 @@ static void ufs_qcom_hook_send_command(void *param, struct ufs_hba *hba,
 }
 
 static void ufs_qcom_hook_compl_command(void *param, struct ufs_hba *hba,
-				       struct ufshcd_lrb *lrbp)
+				       struct scsi_cmnd *cmd)
 {
 
 	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
@@ -6156,21 +6157,21 @@ static void ufs_qcom_hook_compl_command(void *param, struct ufs_hba *hba,
 		spin_unlock_irqrestore(hba->host->host_lock, flags);
 	}
 
-	if (lrbp && lrbp->cmd) {
-		struct request *rq = scsi_cmd_to_rq(lrbp->cmd);
+	if (cmd) {
+		struct request *rq = scsi_cmd_to_rq(cmd);
 		int sz = rq ? blk_rq_sectors(rq) : 0;
 
 		if (!hba->mcq_enabled) {
 			ufs_qcom_log_str(host, ">,%x,%d,%x,%d\n",
-							lrbp->cmd->cmnd[0],
-							lrbp->task_tag,
+							cmd->cmnd[0],
+							scsi_cmd_to_rq(cmd)->tag,
 							ufshcd_readl(hba,
 								REG_UTP_TRANSFER_REQ_DOOR_BELL),
 							sz);
 			if (host->dbg_en)
 				trace_ufs_qcom_command(dev_name(hba->dev), UFS_QCOM_CMD_COMPL,
-						lrbp->cmd->cmnd[0],
-						lrbp->task_tag,
+						cmd->cmnd[0],
+						scsi_cmd_to_rq(cmd)->tag,
 						ufshcd_readl(hba,
 							REG_UTP_TRANSFER_REQ_DOOR_BELL),
 						sz);
@@ -6189,14 +6190,14 @@ static void ufs_qcom_hook_compl_command(void *param, struct ufs_hba *hba,
 			struct ufs_hw_queue *hwq = &hba->uhq[idx];
 
 			ufs_qcom_log_str(host, ">,%x,%d,%d,%d\n",
-							lrbp->cmd->cmnd[0],
-							lrbp->task_tag,
+							cmd->cmnd[0],
+							scsi_cmd_to_rq(cmd)->tag,
 							hwq->id,
 							sz);
 			if (host->dbg_en)
 				trace_ufs_qcom_command(dev_name(hba->dev), UFS_QCOM_CMD_COMPL,
-						lrbp->cmd->cmnd[0],
-						lrbp->task_tag,
+						cmd->cmnd[0],
+						scsi_cmd_to_rq(cmd)->tag,
 						hwq->id,
 						sz);
 		}

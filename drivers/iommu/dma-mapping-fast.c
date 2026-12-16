@@ -807,21 +807,43 @@ static int fast_smmu_notify(struct notifier_block *self,
 	}
 }
 
+/*
+ * 7.x has one map_phys/unmap_phys pair for pages and MMIO; MMIO comes with
+ * DMA_ATTR_MMIO and goes where map_resource used to.
+ */
+static dma_addr_t fast_smmu_map_phys(struct device *dev, phys_addr_t phys,
+				     size_t size, enum dma_data_direction dir,
+				     unsigned long attrs)
+{
+	if (attrs & DMA_ATTR_MMIO)
+		return fast_smmu_dma_map_resource(dev, phys, size, dir, attrs);
+	return fast_smmu_map_page(dev, phys_to_page(phys), offset_in_page(phys),
+				  size, dir, attrs);
+}
+
+static void fast_smmu_unmap_phys(struct device *dev, dma_addr_t addr,
+				 size_t size, enum dma_data_direction dir,
+				 unsigned long attrs)
+{
+	if (attrs & DMA_ATTR_MMIO)
+		fast_smmu_dma_unmap_resource(dev, addr, size, dir, attrs);
+	else
+		fast_smmu_unmap_page(dev, addr, size, dir, attrs);
+}
+
 static const struct dma_map_ops fast_smmu_dma_ops = {
 	.alloc = fast_smmu_alloc,
 	.free = fast_smmu_free,
 	.mmap = fast_smmu_mmap_attrs,
 	.get_sgtable = fast_smmu_get_sgtable,
-	.map_page = fast_smmu_map_page,
-	.unmap_page = fast_smmu_unmap_page,
+	.map_phys = fast_smmu_map_phys,
+	.unmap_phys = fast_smmu_unmap_phys,
 	.sync_single_for_cpu = fast_smmu_sync_single_for_cpu,
 	.sync_single_for_device = fast_smmu_sync_single_for_device,
 	.map_sg = fast_smmu_map_sg,
 	.unmap_sg = fast_smmu_unmap_sg,
 	.sync_sg_for_cpu = fast_smmu_sync_sg_for_cpu,
 	.sync_sg_for_device = fast_smmu_sync_sg_for_device,
-	.map_resource = fast_smmu_dma_map_resource,
-	.unmap_resource = fast_smmu_dma_unmap_resource,
 };
 
 /**

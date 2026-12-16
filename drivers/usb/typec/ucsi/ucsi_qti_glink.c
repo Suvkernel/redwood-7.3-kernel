@@ -534,10 +534,15 @@ static int ucsi_qti_async_control(struct ucsi *ucsi, u64 command)
 
 
 static int ucsi_qti_sync_control(struct ucsi *ucsi, u64 command, u32 *cci,
-				 void *data, size_t size)
+				 void *data, size_t size, void *msg_out,
+				 size_t msg_out_size)
 {
 	struct ucsi_dev *udev = ucsi_get_drvdata(ucsi);
 	int ret;
+
+	/* The glink UCSI firmware takes no MESSAGE_OUT */
+	if (msg_out && msg_out_size)
+		return -EOPNOTSUPP;
 
 	ret = ucsi_qti_glink_write(udev, UCSI_CONTROL, &command,
 				sizeof(command), true);

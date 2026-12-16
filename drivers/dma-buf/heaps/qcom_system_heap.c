@@ -179,7 +179,7 @@ static bool __dynamic_pool_zone_watermark_ok(struct zone *z, unsigned int order,
 			if (mt == MIGRATE_CMA)
 				continue;
 #endif
-			if (!free_area_empty(area, mt))
+			if (!list_empty(&area->free_list[mt]))
 				return true;
 		}
 	}

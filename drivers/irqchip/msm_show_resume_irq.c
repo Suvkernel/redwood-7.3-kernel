@@ -173,7 +173,7 @@ static void gic_s2idle_exit(void *unused, struct cpuidle_device *dev, bool s2idl
 		return;
 
 	if (atomic_read(&cpus_in_s2idle) == num_online_cpus())
-		msm_show_resume_irqs();
+		msm_show_resume_irqs(NULL);
 
 	atomic_dec(&cpus_in_s2idle);
 }

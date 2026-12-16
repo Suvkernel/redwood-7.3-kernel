@@ -161,7 +161,7 @@ static int cpu_vendor_hooks_driver_probe(struct platform_device *pdev)
 	if (!debug_symbol_available())
 		return -EPROBE_DEFER;
 
-	store_kaslr_offset();
+	store_kaslr_offset(NULL);
 #ifdef CONFIG_HIBERNATION
 	register_syscore(&kaslr_offset_restore_syscore_ops_syscore);
 #endif
