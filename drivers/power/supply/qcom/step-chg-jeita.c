@@ -1168,3 +1168,5 @@ void qcom_step_chg_deinit(void)
 	wakeup_source_unregister(chip->step_chg_ws);
 	the_chip = NULL;
 }
+
+MODULE_IMPORT_NS("IIO_CONSUMER");

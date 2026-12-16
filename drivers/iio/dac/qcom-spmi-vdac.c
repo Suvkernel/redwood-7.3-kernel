@@ -553,3 +553,4 @@ module_platform_driver(vdac_driver);
 
 MODULE_DESCRIPTION("Qualcomm Technologies Inc. PMIC5 VDAC driver");
 MODULE_LICENSE("GPL");
+MODULE_IMPORT_NS("IIO_CONSUMER");

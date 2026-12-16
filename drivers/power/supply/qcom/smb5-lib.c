@@ -8527,3 +8527,5 @@ int smblib_deinit(struct smb_charger *chg)
 
 	return 0;
 }
+
+MODULE_IMPORT_NS("IIO_CONSUMER");

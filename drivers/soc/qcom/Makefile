@@ -24,8 +24,8 @@ obj-$(CONFIG_QCOM_LPM_CLUSTER_DEV)	+= qcom-lpm-cluster-dev.o
 qcom_rpmh-y			+= rpmh-rsc.o
 qcom_rpmh-y			+= rpmh.o
 obj-$(CONFIG_QCOM_SMD_RPM)	+= rpm-proc.o smd-rpm.o
-qcom_smem-y			+= smem.o smem_dramc.o
-obj-$(CONFIG_QCOM_SMEM) +=	qcom_smem.o
+# the soc-repo smem, which has no smem_dramc (smem.ko, as on 6.18)
+obj-$(CONFIG_QCOM_SMEM) +=	smem.o
 obj-$(CONFIG_QCOM_SMEM_STATE) += smem_state.o
 CFLAGS_smp2p.o := -I$(src)
 obj-$(CONFIG_QCOM_SMP2P)	+= smp2p.o

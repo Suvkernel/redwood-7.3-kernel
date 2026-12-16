@@ -1659,3 +1659,5 @@ int ttf_tte_init(struct ttf *ttf)
 
 	return 0;
 }
+
+MODULE_IMPORT_NS("IIO_CONSUMER");

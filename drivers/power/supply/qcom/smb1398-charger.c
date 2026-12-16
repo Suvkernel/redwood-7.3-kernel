@@ -3149,3 +3149,4 @@ module_platform_driver(smb1398_driver);
 
 MODULE_DESCRIPTION("SMB1398 charger driver");
 MODULE_LICENSE("GPL");
+MODULE_IMPORT_NS("IIO_CONSUMER");

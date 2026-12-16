@@ -3001,3 +3001,4 @@ module_platform_driver(qti_qbg_driver);
 
 MODULE_DESCRIPTION("QTI QBG (Qualcomm Battery Gauging) driver");
 MODULE_LICENSE("GPL");
+MODULE_IMPORT_NS("IIO_CONSUMER");

@@ -564,3 +564,5 @@ struct iio_channel **get_ext_channels(struct device *dev,
 	return iio_ch_ext;
 }
 #endif
+
+MODULE_IMPORT_NS("IIO_CONSUMER");

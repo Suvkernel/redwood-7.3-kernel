@@ -5005,3 +5005,4 @@ module_platform_driver(qpnp_qg_driver);
 
 MODULE_DESCRIPTION("QPNP QG Driver");
 MODULE_LICENSE("GPL");
+MODULE_IMPORT_NS("IIO_CONSUMER");

@@ -869,3 +869,5 @@ int remote_bms_suspend(void)
 
 	return 0;
 }
+
+MODULE_IMPORT_NS("IIO_CONSUMER");

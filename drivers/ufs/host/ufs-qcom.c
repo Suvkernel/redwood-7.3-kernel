@@ -5570,7 +5570,14 @@ static int ufs_qcom_pwr_change_notify_618(struct ufs_hba *hba,
 	return ufs_qcom_pwr_change_notify(hba, status, pwr_mode, &req);
 }
 
+/* 7.x has a variant op for this, android18 dropped the update_sdev hook */
+static void ufs_qcom_config_scsi_dev(struct scsi_device *sdev)
+{
+	sdev->broken_fua = 1;
+}
+
 static const struct ufs_hba_variant_ops ufs_hba_qcom_vops = {
+	.config_scsi_dev	= ufs_qcom_config_scsi_dev,
 	.name                   = "qcom",
 	.init                   = ufs_qcom_init,
 	.exit                   = ufs_qcom_exit,
@@ -6255,11 +6262,6 @@ static void ufs_qcom_hook_check_int_errors(void *param, struct ufs_hba *hba,
 	}
 }
 
-static void ufs_qcom_update_sdev(void *param, struct scsi_device *sdev)
-{
-	sdev->broken_fua = 1;
-}
-
 /*
  * Refer: common/include/trace/hooks/ufshcd.h for available hooks
  */
@@ -6275,7 +6277,6 @@ static void ufs_qcom_register_hooks(void)
 				ufs_qcom_hook_send_tm_command, NULL);
 	register_trace_android_vh_ufs_check_int_errors(
 				ufs_qcom_hook_check_int_errors, NULL);
-	register_trace_android_vh_ufs_update_sdev(ufs_qcom_update_sdev, NULL);
 }
 
 /* cpufreq-hw is a module on lahaina, so #ifdef missed it and UFS never waited */

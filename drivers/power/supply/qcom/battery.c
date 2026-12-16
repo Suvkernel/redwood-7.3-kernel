@@ -2239,3 +2239,5 @@ void qcom_batt_deinit(void)
 	the_chip = NULL;
 	kfree(chip);
 }
+
+MODULE_IMPORT_NS("IIO_CONSUMER");

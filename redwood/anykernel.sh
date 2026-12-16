@@ -1,10 +1,10 @@
 ### AnyKernel3 Ramdisk Mod Script
-## Suvkernel @SUVVER@ (@KVER@) for redwood, for ROMs already on the 6.18 kernel
+## Suvkernel @SUVVER@ (@KVER@) for redwood, for ROMs on the 6.18 or 7.3 kernel
 ## build.sh fills in @SUVVER@, @BUILD@, @KREL@, @KVER@ and @DATE@
 
 ### AnyKernel setup
 properties() { '
-kernel.string=Suvkernel @SUVVER@ (@KREL@ #@BUILD@) for redwood (6.18 ROMs) @DATE@
+kernel.string=Suvkernel @SUVVER@ (@KREL@ #@BUILD@) for redwood (6.18/7.3 ROMs) @DATE@
 do.devicecheck=1
 do.modules=0
 do.systemless=0
@@ -30,8 +30,9 @@ ui_print " " "Suvkernel @SUVVER@ (@KREL@, build #@BUILD@)" "for redwood, @DATE@"
 ui_print "- Reading the current boot image";
 dump_boot;
 
-if ! grep -aq "Linux version 6\.18\." $SPLITIMG/kernel 2>/dev/null; then
-  abort "! This ROM is not on the 6.18 kernel. Flash a 6.18 ROM first.";
+# The 7.3 kernel uses the same vendor_boot (dtb, vendor ramdisk) as 6.18
+if ! grep -aqE "Linux version (6\.18|7\.3)\." $SPLITIMG/kernel 2>/dev/null; then
+  abort "! This ROM is not on the 6.18 or 7.3 kernel. Flash a 6.18 ROM first.";
 fi;
 
 # magiskboot takes an FDT-looking blob inside the Image for an appended dtb
@@ -70,15 +71,15 @@ done;
 ui_print "- Installing $REL modules into the boot ramdisk";
 rm -rf $RAMDISK/lib/modules/$REL;
 mkdir -p $RAMDISK/lib/modules/$REL;
-cp -f $AKHOME/modules618/* $RAMDISK/lib/modules/$REL/;
+cp -f $AKHOME/modules73/* $RAMDISK/lib/modules/$REL/;
 if [ "$HYPEROS" ]; then
   ui_print "- HyperOS: adding its modules";
-  for m in $(cat $AKHOME/modules618-hyperos/modules.load); do
-    cp -f $AKHOME/modules618-hyperos/$m $RAMDISK/lib/modules/$REL/;
+  for m in $(cat $AKHOME/modules73-hyperos/modules.load); do
+    cp -f $AKHOME/modules73-hyperos/$m $RAMDISK/lib/modules/$REL/;
     echo $m >> $RAMDISK/lib/modules/$REL/modules.load;
   done;
   for f in modules.dep modules.alias modules.softdep; do
-    cp -f $AKHOME/modules618-hyperos/$f $RAMDISK/lib/modules/$REL/;
+    cp -f $AKHOME/modules73-hyperos/$f $RAMDISK/lib/modules/$REL/;
   done;
 fi;
 chmod 755 $RAMDISK/lib $RAMDISK/lib/modules $RAMDISK/lib/modules/$REL;

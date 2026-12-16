@@ -617,3 +617,5 @@ clean:
 	memset(ranges, 0, tuples * sizeof(struct range_data));
 	return rc;
 }
+
+MODULE_IMPORT_NS("IIO_CONSUMER");

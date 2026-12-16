@@ -475,7 +475,7 @@ static int entry_ffs_epfile_open(struct kretprobe_instance *ri,
 
 	kprobe_log(context, "%s: state %d setup_state %d flag %lu opened %u",
 		epfile->name, epfile->ffs->state, epfile->ffs->setup_state,
-		epfile->ffs->flags, atomic_read(&epfile->ffs->opened));
+		epfile->ffs->flags, READ_ONCE(epfile->ffs->opened));
 	return 0;
 }
 
@@ -516,7 +516,7 @@ static int entry_ffs_epfile_release(struct kretprobe_instance *ri,
 
 	kprobe_log(context, "%s: state %d setup_state %d flag %lu opened %u",
 		epfile->name, epfile->ffs->state, epfile->ffs->setup_state,
-		epfile->ffs->flags, atomic_read(&epfile->ffs->opened));
+		epfile->ffs->flags, READ_ONCE(epfile->ffs->opened));
 	return 0;
 }
 
