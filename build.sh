@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the redwood 6.18 kernel, its vendor modules, dtbo.img and a
+# Build the redwood 7.3 kernel, its vendor modules, dtbo.img and a
 # flashable AnyKernel3 zip. See BUILDING.md.
 #
 #   ./build.sh                 everything: tools kernel modules dtbo zip
@@ -9,15 +9,15 @@
 set -euo pipefail
 
 KERNEL=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-WORK=${WORK:-$(dirname "$KERNEL")/redwood-618-build}
+WORK=${WORK:-$(dirname "$KERNEL")/redwood-73-build}
 TC=${TC:-$WORK/toolchain}
 export JOBS=${JOBS:-$(nproc)}
 BUILD_NUMBER=${BUILD_NUMBER:-1}
 BUILD_USER=${BUILD_USER:-build-user}
 BUILD_HOST=${BUILD_HOST:-build-host}
-MODULES_REPO=${MODULES_REPO:-https://github.com/Suvkernel/redwood-6.18-modules}
+MODULES_REPO=${MODULES_REPO:-https://github.com/Suvkernel/redwood-7.3-modules}
 MODULES_REF=${MODULES_REF:-main}
-DT_REPO=${DT_REPO:-https://github.com/Suvkernel/redwood-6.18-devicetrees}
+DT_REPO=${DT_REPO:-https://github.com/Suvkernel/redwood-7.3-devicetrees}
 DT_REF=${DT_REF:-main}
 # Key the zip is signed with (<name>.pk8 and <name>.x509.pem). Recovery
 # builds from the redwood device tree trust its certificate, so a signed zip
@@ -40,8 +40,8 @@ BINDGEN_VER=0.72.1
 OUT=$WORK/out
 DIST=$WORK/dist
 LOGS=$WORK/logs
-MODSRC=$WORK/redwood-6.18-modules
-DTSRC=$WORK/redwood-6.18-devicetrees
+MODSRC=$WORK/redwood-7.3-modules
+DTSRC=$WORK/redwood-7.3-devicetrees
 CLANG_DIR=${CLANG_DIR:-$TC/clang/$CLANG_VER}
 PAHOLE=${PAHOLE:-$TC/pahole}
 # signapk.jar and libconscrypt_openjdk_jni.so, from AOSP prebuilts/sdk/tools
@@ -169,10 +169,10 @@ step_kernel() {
 	log "Kernel $(kmake -s kernelrelease) built: $OUT/arch/arm64/boot/Image"
 }
 
-# The module build scripts in redwood-6.18-modules/bringup expect
-# $R/redwood-6.18-kernel, $R/out and $R/redwood-6.18-modules.
+# The module build scripts in redwood-7.3-modules/bringup expect
+# $R/redwood-7.3-kernel, $R/out and $R/redwood-7.3-modules.
 link_kernel() {
-	local l=$WORK/redwood-6.18-kernel
+	local l=$WORK/redwood-7.3-kernel
 	[ "$(readlink -f "$l")" = "$KERNEL" ] && return
 	[ -e "$l" ] && [ ! -L "$l" ] && die "$l exists and is not this kernel tree"
 	ln -sfn "$KERNEL" "$l"
@@ -196,7 +196,7 @@ step_modules() {
 	get_repo "$MODSRC" "$MODULES_REPO" "$MODULES_REF"
 	local b=$MODSRC/bringup s
 	export R=$WORK CLANG=$CLANG_DIR/bin PAHOLE
-	for s in vendor618 data618 wlan618 misc618 redwood618; do
+	for s in vendor73 data73 wlan73 misc73 redwood73; do
 		log "build-$s.sh (logs in $WORK/vb)"
 		bash "$b/build-$s.sh"
 	done
@@ -331,8 +331,8 @@ step_zip() {
 		-e "s/@SUVVER@/$suvver/g" -e "s/@BUILD@/$BUILD_NUMBER/g" \
 		"$KERNEL/redwood/anykernel.sh" > "$z/anykernel.sh"
 	cp "$DIST/Image" "$DIST/dtbo.img" "$z/"
-	cp -r "$DIST/modules" "$z/modules618"
-	cp -r "$DIST/hyperos" "$z/modules618-hyperos"
+	cp -r "$DIST/modules" "$z/modules73"
+	cp -r "$DIST/hyperos" "$z/modules73-hyperos"
 	rm -f "$zipfile"
 	(cd "$z" && zip -qr9 "$zipfile" .)
 	rm -rf "$z"
