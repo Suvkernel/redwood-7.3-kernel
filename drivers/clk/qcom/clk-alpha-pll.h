@@ -241,6 +241,7 @@ extern const struct clk_ops clk_alpha_pll_postdiv_zonda_evo_ops;
 #define clk_alpha_pll_taycan_eko_t_ops clk_alpha_pll_lucid_evo_ops
 #define clk_alpha_pll_fixed_taycan_eko_t_ops clk_alpha_pll_fixed_lucid_evo_ops
 #define clk_alpha_pll_postdiv_taycan_eko_t_ops clk_alpha_pll_postdiv_lucid_evo_ops
+#define clk_alpha_pll_postdiv_taycan_eha_t_ops clk_alpha_pll_postdiv_lucid_evo_ops
 
 extern const struct clk_ops clk_alpha_pll_crm_lucid_evo_ops;
 extern const struct clk_ops clk_alpha_pll_crm_fixed_lucid_evo_ops;
