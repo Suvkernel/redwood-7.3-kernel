@@ -1312,6 +1312,10 @@ SYSCALL_DEFINE0(setsid)
 
 DECLARE_RWSEM(uts_sem);
 
+/* Process name of the Tethering APEX's BPF loader, and the release it gets. */
+#define NETBPFLOAD_COMM		"netbpfload"
+#define NETBPFLOAD_LTS_RELEASE	"6.18.68-android17-Suvkernel"
+
 #ifdef COMPAT_UTS_MACHINE
 #define override_architecture(name) \
 	(personality(current->personality) == PER_LINUX32 && \
@@ -1373,6 +1377,15 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 	down_read(&uts_sem);
 	memcpy(&tmp, utsname(), sizeof(tmp));
 	up_read(&uts_sem);
+	/*
+	 * Suvkernel: the Tethering APEX's netbpfload (Android 17 QPR2) only
+	 * accepts LTS kernels and skips its programs above 7.2, so netd fails
+	 * and init reboots the phone on 7.3. Report the 6.18 LTS release to that
+	 * one process until the ROM's loader accepts 7.x. Everything else still
+	 * sees the real release.
+	 */
+	if (!strcmp(current->comm, NETBPFLOAD_COMM))
+		strscpy(tmp.release, NETBPFLOAD_LTS_RELEASE, sizeof(tmp.release));
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
 
