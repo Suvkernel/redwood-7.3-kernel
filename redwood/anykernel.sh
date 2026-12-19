@@ -105,11 +105,11 @@ flash_boot;
 ui_print "- Writing dtbo";
 flash_generic dtbo;
 
-# SUSFS v2.3.0 for this kernel: ksud has no module for android18-7.3 built in,
+# SUSFS v2.4.0 for this kernel: ksud has no module for android18-7.3 built in,
 # so a post-fs-data script loads ours, at the stage ksud would load its own.
 # /data has to be there (the KernelSU-Next manager, or a decrypted recovery).
 if [ -d /data/adb ]; then
-  ui_print "- Installing the SUSFS v2.3.0 loader";
+  ui_print "- Installing the SUSFS v2.4.0 loader";
   mkdir -p /data/adb/suvkernel /data/adb/post-fs-data.d;
   cp -f $AKHOME/susfs/susfs_guard_lkm.ko /data/adb/suvkernel/;
   echo "$REL" > /data/adb/suvkernel/susfs.krel;

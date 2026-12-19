@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Suvkernel: load the SUSFS v2.3.0 guard module built for this kernel.
+# Suvkernel: load the SUSFS v2.4.0 guard module built for this kernel.
 #
 # ksud only carries SUSFS modules for the GKI KMIs it knows, and
 # android18-7.3 is not one of them, so its own autoload finds nothing.

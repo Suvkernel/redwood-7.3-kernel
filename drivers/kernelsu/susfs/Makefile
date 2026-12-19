@@ -8,33 +8,46 @@
 
 obj-m += susfs_guard_lkm.o
 
-susfs_guard_lkm-objs := susfs_main.o patch_memory.o symbol_resolver.o lsm_hook.o \
-              susfs_uname.o susfs_kstat.o sus_map.o sus_path.o sus_mount.o \
-              spoof_cmdline.o susfs_open_redirect.o susfs_enable_log.o \
-              susfs_avc_spoof.o susfs_supercall.o susfs_hide_syms.o imports_guard.o \
-              ksu_umount_gate.o susfs_fp_hook.o susfs_opath.o
+susfs_guard_lkm-objs := susfs_main.o susfs_main_data.o susfs_main_phys.o patch_memory.o symbol_resolver.o lsm_hook.o susfs_hook_engine.o susfs_hooks.o \
+              susfs_uname.o susfs_uname_data.o susfs_uname_policy.o susfs_uname_phys.o \
+              susfs_kstat.o sus_map.o sus_path.o sus_mount.o \
+              spoof_cmdline.o spoof_cmdline_data.o spoof_cmdline_policy.o spoof_cmdline_phys.o susfs_open_redirect.o susfs_enable_log.o susfs_enable_log_data.o susfs_enable_log_policy.o susfs_enable_log_phys.o \
+              susfs_avc_spoof.o susfs_avc_data.o susfs_selinux_hide.o susfs_selinux_ctx.o susfs_selinux_query.o susfs_layout_code.o susfs_layout_selinux.o susfs_priority_uid.o susfs_priority_hooks.o susfs_ksu_stub.o susfs_mount_fp.o susfs_mount_mnt.o susfs_avc_policy.o susfs_supercall.o susfs_supercall_data.o susfs_supercall_policy.o susfs_supercall_phys.o susfs_hide_syms.o \
+              susfs_hide_data.o susfs_hide_policy.o susfs_hide_phys.o imports_guard.o \
+              ksu_umount_gate.o ksu_umount_gate_data.o ksu_allow_gate.o ksu_allow_gate_data.o susfs_fp_hook.o susfs_opath.o susfs_opath_data.o susfs_opath_phys.o susfs_or_entry.o susfs_or_entry_data.o susfs_or_entry_phys.o \
+              susfs_create_gate.o susfs_create_vfs.o susfs_create_data.o susfs_create_policy.o \
+              sus_mount_identity.o sus_mount_identity_data.o sus_mount_identity_logic.o sus_mount_idmap.o sus_mount_prefix.o sus_mount_policy.o sus_mount_view.o sus_mount_ns_iter.o \
+              fsnotify_lifetime.o btf_layout.o sus_dirent.o susfs_dirent_data.o susfs_dirent_policy.o susfs_dirent_phys.o susfs_vfs_stub.o susfs_hide_stub.o susfs_lookup_stub.o susfs_shutdown_stub.o susfs_avc_stub.o susfs_inode_perm_stub.o susfs_stub.o susfs_stub_selftest.o susfs_stub_debug.o
 
-# 5.14+ replaced __flush_dcache_area/__flush_icache_range with
-# dcache_clean_inval_poc/caches_clean_inval_pou.  Detect which to use.
-#
-# The detection uses `grep -l` (a filename, or nothing) rather than an exit status: the old
-# `grep -q ...; echo $$?` form returned 2 when srctree was empty - and 2 is TRUE in
-# `#if KSU_NEW_DCACHE_FLUSH`, so an unset srctree silently selected the 5.14+ spelling on
-# every kernel and left an undefined dcache_clean_inval_poc in the module.  Fail loudly
-# instead of guessing.
+susfs_guard_lkm-objs += kallrecon/lib/core.o kallrecon/lib/access.o kallrecon/lib/discover.o \
+              kallrecon/lib/symbol.o kallrecon/lib/slide.o kallrecon/lib/fastboot.o \
+              kallrecon/lib/hint.o kallrecon/lib/variant.o kallrecon/lib/anchor.o
+
+susfs_guard_lkm-objs += HooKern/hk.o HooKern/hk_ksym.o HooKern/hk_patch.o HooKern/hk_flush.o \
+              HooKern/hk_inline.o
+
+# HooKern hook engine (patch + inline for the s_show/m_show experiment).
+ccflags-y += -I$(src)/HooKern
+ccflags-y += -DHK_NO_KPROBE -DHK_NO_KRETPROBE -DHK_NO_PTR -DHK_NO_SIGHOOK -DHK_NO_REDIR
+# HooKern resolves and calls its own function pointers at run time; KCFI cannot
+# type-check those intentionally raw calls.  Keep the module-local wrappers
+# __nocfi and build only the third-party engine objects without KCFI.
+CFLAGS_hk.o := -fno-sanitize=cfi
+CFLAGS_hk_ksym.o := -fno-sanitize=cfi
+CFLAGS_hk_patch.o := -fno-sanitize=cfi
+CFLAGS_hk_inline.o := -fno-sanitize=cfi
+
+# The dcache/icache flush helper is NOT picked at build time any more: which spelling a kernel
+# carries is not decided by its version number (a vendor kernel can keep the pre-5.14 name, measured
+# on a Samsung 5.x kernel), so kernel/patch_memory.c resolves it by name at run time.  Building with
+# 5.14+ headers used to leave an undefined dcache_clean_inval_poc that such a kernel then refused to
+# resolve, i.e. the module could not load at all.
 #
 # `srctree` is set only when kbuild reaches this file (make -C $KDIR M=$PWD ...).  The check for
 # it used to be a parse-time $(error), which aborted make before any goal was chosen and so made
 # the `all:` entry point below - and KDIR's default - unreachable.  It now lives in the `all:`
 # recipe, i.e. it fires when the build is actually attempted.
 KSU_SRCTREE_MISSING := $(if $(srctree),0,1)
-KSU_HAS_OLD_DCACHE := $(shell grep -l __flush_dcache_area $(srctree)/arch/arm64/include/asm/cacheflush.h 2>/dev/null)
-ifneq ($(KSU_HAS_OLD_DCACHE),)
-KSU_NEW_DCACHE_FLUSH := 0
-else
-KSU_NEW_DCACHE_FLUSH := 1
-endif
-ccflags-y += -DKSU_NEW_DCACHE_FLUSH=$(KSU_NEW_DCACHE_FLUSH)
 
 # Match SukiSU's build flags: upstream code declares after statements and
 # casts symbol addresses (unsigned long) to function pointers.

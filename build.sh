@@ -312,7 +312,7 @@ step_dtbo() {
 	echo "$DIST/dtbo.img"
 }
 
-# SUSFS v2.3.0 is a module that ksud loads with its own loader, which resolves
+# SUSFS v2.4.0 is a module that ksud loads with its own loader, which resolves
 # the module's unexported symbols through kallsyms. The kernel's loader would
 # refuse it, so modpost only warns, and it never goes in the boot ramdisk.
 # Built from a copy so no build output lands in the source tree.
