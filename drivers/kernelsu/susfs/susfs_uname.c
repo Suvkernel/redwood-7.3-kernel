@@ -48,7 +48,7 @@ static int kr_newuname_entry(struct kretprobe_instance *ri, struct pt_regs *regs
         return 1;   /* no return handler: ri->data would be left stale */
 
     /*
-     * Suvkernel: the kernel hands netbpfload an LTS release so the Tethering
+     * Suvkernel: the kernel hands netbpfload a 7.2 release so the Tethering
      * APEX picks netd programs that load on this platform (see newuname()).
      * Spoofing it back here would undo that and init would reboot the phone.
      */

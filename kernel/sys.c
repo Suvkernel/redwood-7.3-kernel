@@ -1312,9 +1312,13 @@ SYSCALL_DEFINE0(setsid)
 
 DECLARE_RWSEM(uts_sem);
 
-/* Process name of the Tethering APEX's BPF loader, and the release it gets. */
+/*
+ * Process name of the Tethering APEX's BPF loader, and the release it gets:
+ * the last version before 7.3, KVER(7,3,0)-1, so it picks the newest netd
+ * programs that still load on this platform.
+ */
 #define NETBPFLOAD_COMM		"netbpfload"
-#define NETBPFLOAD_LTS_RELEASE	"6.18.68-android17-Suvkernel"
+#define NETBPFLOAD_RELEASE	"7.2.255-android18-Suvkernel"
 
 #ifdef COMPAT_UTS_MACHINE
 #define override_architecture(name) \
@@ -1378,14 +1382,15 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 	memcpy(&tmp, utsname(), sizeof(tmp));
 	up_read(&uts_sem);
 	/*
-	 * Suvkernel: the Tethering APEX's netbpfload (Android 17 QPR2) only
-	 * accepts LTS kernels and skips its programs above 7.2, so netd fails
-	 * and init reboots the phone on 7.3. Report the 6.18 LTS release to that
-	 * one process until the ROM's loader accepts 7.x. Everything else still
-	 * sees the real release.
+	 * Suvkernel: on 7.3 the Tethering APEX's netbpfload picks the netd
+	 * programs built for 7.3+, which also need platform API 27Q2. Android
+	 * 17 QPR2 is 26Q4, so no netd program loads, netd fails and init
+	 * reboots the phone. Report a 7.2 release to that one process so it
+	 * picks the pre-7.3 programs, until the ROM's loader does this itself.
+	 * Everything else still sees the real release.
 	 */
 	if (!strcmp(current->comm, NETBPFLOAD_COMM))
-		strscpy(tmp.release, NETBPFLOAD_LTS_RELEASE, sizeof(tmp.release));
+		strscpy(tmp.release, NETBPFLOAD_RELEASE, sizeof(tmp.release));
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
 
