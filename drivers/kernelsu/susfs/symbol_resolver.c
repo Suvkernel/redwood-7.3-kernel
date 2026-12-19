@@ -23,6 +23,34 @@
 
 static bool kr_ready;
 
+/*
+ * Suvkernel: 7.3 keeps kallsyms_offsets self-relative and after the token
+ * tables, with no kallsyms_relative_base. kallrecon's scan read that layout
+ * wrong and called "kallsyms_lookup_name" at an address inside a data object
+ * (blacklist+0x1d20), which oopsed ksud's insmod. This module is loaded by
+ * ksud, whose loader resolves undefined symbols from kallsyms, so take the
+ * tables and the lookup function straight from the kernel instead.
+ */
+extern const int kallsyms_offsets[];
+extern const unsigned int kallsyms_num_syms;
+extern const u8 kallsyms_names[];
+extern const unsigned int kallsyms_markers[];
+extern const u8 kallsyms_seqs_of_names[];
+extern const char kallsyms_token_table[];
+extern const u16 kallsyms_token_index[];
+extern unsigned long kallsyms_lookup_name(const char *name);
+
+static void kr_hint_kernel_tables(struct kallrecon_hint *hint)
+{
+	hint->offsets = (unsigned long)kallsyms_offsets;
+	hint->num_syms = (unsigned long)&kallsyms_num_syms;
+	hint->names = (unsigned long)kallsyms_names;
+	hint->markers = (unsigned long)kallsyms_markers;
+	hint->seqs = (unsigned long)kallsyms_seqs_of_names;
+	hint->token_table = (unsigned long)kallsyms_token_table;
+	hint->token_index = (unsigned long)kallsyms_token_index;
+}
+
 static bool kr_layout_ready(void)
 {
 	return klnum_val && kloffs_addr && klnames_addr;
@@ -244,6 +272,7 @@ int __init ksu_init_symbol_resolver(void)
 
 	memset(&hint, 0, sizeof(hint));
 	hint.timeout_ms = KR_TIMEOUT_MS;
+	kr_hint_kernel_tables(&hint);
 	kallrecon_supply(&hint);
 
 	find_kallsyms_base();
@@ -263,7 +292,24 @@ int __init ksu_init_symbol_resolver(void)
 		return -ENODATA;
 	}
 
-	kr_ready = true;
+	/* Never call a guessed address: use the kernel's own lookup, and refuse
+	 * to load when the table walk does not agree with it. */
+	kallrecon_klp = kallsyms_lookup_name;
+	{
+		unsigned long want = (unsigned long)kallsyms_lookup_name;
+		unsigned long got[KR_ALL_MAX];
+		int i, n;
+
+		kr_ready = true;
+		n = ksu_find_symbol_all("kallsyms_lookup_name", got, KR_ALL_MAX);
+		for (i = 0; i < n && got[i] != want; i++)
+			;
+		if (i >= n) {
+			kr_ready = false;
+			pr_err("symbol_resolver: kallsyms table walk disagrees with kallsyms_lookup_name (%d hits), refusing to load\n", n);
+			return -ENODATA;
+		}
+	}
 
 	kr_lookup_fn = (void *)kr_klp("kallsyms_lookup");
 	if (!kr_lookup_fn)
