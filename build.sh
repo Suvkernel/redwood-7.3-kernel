@@ -2,7 +2,7 @@
 # Build the redwood 7.3 kernel, its vendor modules, dtbo.img and a
 # flashable AnyKernel3 zip. See BUILDING.md.
 #
-#   ./build.sh                 everything: tools kernel modules dtbo zip
+#   ./build.sh                 everything: tools kernel susfs modules dtbo zip
 #   ./build.sh <step> [...]    only these steps, in the order given
 #   ./build.sh clean           remove build output, keep toolchain and sources
 
@@ -312,11 +312,31 @@ step_dtbo() {
 	echo "$DIST/dtbo.img"
 }
 
+# SUSFS v2.3.0 is a module that ksud loads with its own loader, which resolves
+# the module's unexported symbols through kallsyms. The kernel's loader would
+# refuse it, so modpost only warns, and it never goes in the boot ramdisk.
+# Built from a copy so no build output lands in the source tree.
+step_susfs() {
+	need_tools
+	need_kernel
+	local s=$WORK/susfs-lkm
+	rm -rf "$s"
+	cp -r "$KERNEL/drivers/kernelsu/susfs" "$s"
+	mkdir -p "$DIST" "$LOGS"
+	log "Building the SUSFS module (log: $LOGS/susfs.log)"
+	kmake KBUILD_MODPOST_WARN=1 M="$s" modules > "$LOGS/susfs.log" 2>&1 ||
+		{ tail -20 "$LOGS/susfs.log" >&2; die "SUSFS module build failed"; }
+	cp "$s/susfs_guard_lkm.ko" "$DIST/susfs_guard_lkm.ko"
+	"$CLANG_DIR/bin/llvm-strip" --strip-debug "$DIST/susfs_guard_lkm.ko"
+	rm -rf "$s"
+}
+
 step_zip() {
 	need_kernel
 	[ -f "$DIST/modules/modules.load" ] || die "no modules in $DIST/modules, run: ./build.sh modules"
 	[ -f "$DIST/hyperos/modules.load" ] || die "no modules in $DIST/hyperos, run: ./build.sh modules"
 	[ -f "$DIST/dtbo.img" ] || die "no $DIST/dtbo.img, run: ./build.sh dtbo"
+	[ -f "$DIST/susfs_guard_lkm.ko" ] || die "no $DIST/susfs_guard_lkm.ko, run: ./build.sh susfs"
 	[ -f "$TC/AnyKernel3/.fetched-$AK3_SHA" ] || die "AnyKernel3 missing, run: ./build.sh tools"
 	local krel kver suvver date z=$WORK/zip zipfile
 	krel=$(kmake -s kernelrelease)
@@ -337,6 +357,8 @@ step_zip() {
 	cp "$DIST/Image" "$DIST/dtbo.img" "$z/"
 	cp -r "$DIST/modules" "$z/modules73"
 	cp -r "$DIST/hyperos" "$z/modules73-hyperos"
+	mkdir -p "$z/susfs"
+	cp "$DIST/susfs_guard_lkm.ko" "$KERNEL/redwood/susfs/suvkernel-susfs.sh" "$z/susfs/"
 	rm -f "$zipfile"
 	(cd "$z" && zip -qr9 "$zipfile" .)
 	rm -rf "$z"
@@ -364,11 +386,11 @@ step_clean() {
 }
 
 steps=("$@")
-((${#steps[@]})) || steps=(tools kernel modules dtbo zip)
+((${#steps[@]})) || steps=(tools kernel susfs modules dtbo zip)
 for s in "${steps[@]}"; do
 	case $s in
-	tools | kernel | modules | dtbo | zip | clean) ;;
-	*) die "unknown step '$s' (tools, kernel, modules, dtbo, zip, clean)" ;;
+	tools | kernel | susfs | modules | dtbo | zip | clean) ;;
+	*) die "unknown step '$s' (tools, kernel, susfs, modules, dtbo, zip, clean)" ;;
 	esac
 done
 mkdir -p "$WORK" "$LOGS"

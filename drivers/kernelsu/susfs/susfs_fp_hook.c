@@ -188,6 +188,16 @@ void susfs_fp_dump_wrapper(const char *name, const void *fn)
  * so verify them and refuse to install rather than find out the hard way. */
 static bool fp_has_landing_pad(const void *fn)
 {
+	/*
+	 * BTI faults on an indirect branch only when kernel text is mapped with
+	 * the guarded attribute, which happens only with CONFIG_ARM64_BTI_KERNEL.
+	 * redwood 7.3 is built -mbranch-protection=pac (PAC only, no +bti), so no
+	 * target carries a bti c pad and none is required: BR/BLR to the wrapper
+	 * is a valid branch either way.  Without this, the whole stat family and
+	 * the dirent rewrite refuse to arm on a non-BTI kernel.
+	 */
+	if (!IS_ENABLED(CONFIG_ARM64_BTI_KERNEL))
+		return true;
 	return READ_ONCE(*(const u32 *)fn) == SUSFS_ARM64_BTI_C;
 }
 
