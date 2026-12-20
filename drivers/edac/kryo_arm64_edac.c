@@ -219,10 +219,16 @@ static int request_erp_irq(struct platform_device *pdev, const char *propname,
 	struct erp_drvdata *temp = NULL;
 	int irq;
 
-	irq = platform_get_irq_byname(pdev, propname);
+	/*
+	 * SoCs wire only some of the fault IRQs: yupik has one L3-SCU line
+	 * and no per-cluster ones. Look them up as optional so a name the
+	 * SoC does not have is skipped quietly instead of logged as an error.
+	 */
+	irq = platform_get_irq_byname_optional(pdev, propname);
 	if (irq < 0) {
-		pr_err("ARM64 CPU ERP: Could not find <%s> IRQ property. Proceeding anyway.\n",
-			propname);
+		if (irq != -ENXIO)
+			pr_err("ARM64 CPU ERP: Could not get <%s> IRQ: %d. Proceeding anyway.\n",
+				propname, irq);
 		goto out;
 	}
 
