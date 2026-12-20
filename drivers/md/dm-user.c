@@ -266,7 +266,7 @@ static void enqueue_delayed_work(struct message *m, bool is_delay)
 	if (is_delay)
 		delay = msecs_to_jiffies(daemon_timeout_msec);
 
-	queue_delayed_work(system_wq, &m->work, delay);
+	queue_delayed_work(system_percpu_wq, &m->work, delay);
 }
 
 static inline struct target *target_from_target(struct dm_target *target)

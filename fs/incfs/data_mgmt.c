@@ -458,7 +458,7 @@ static ssize_t zstd_decompress_safe(struct mount_info *mi,
 	result = zstd_decompress_stream(mi->mi_zstd_stream, &outbuf, &inbuf) ?
 		-EBADMSG : outbuf.pos;
 
-	mod_delayed_work(system_wq, &mi->mi_zstd_cleanup_work,
+	mod_delayed_work(system_percpu_wq, &mi->mi_zstd_cleanup_work,
 			 msecs_to_jiffies(5000));
 
 out:

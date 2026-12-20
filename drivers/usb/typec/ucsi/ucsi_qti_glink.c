@@ -332,7 +332,7 @@ static int ucsi_qti_psy_notifier(struct notifier_block *nb, unsigned long evt,
 	struct power_supply *psy = data;
 
 	if (evt == PSY_EVENT_PROP_CHANGED && !strcmp(psy->desc->name, "usb"))
-		mod_delayed_work(system_wq, &udev->legacy_work, 0);
+		mod_delayed_work(system_percpu_wq, &udev->legacy_work, 0);
 
 	return NOTIFY_OK;
 }
