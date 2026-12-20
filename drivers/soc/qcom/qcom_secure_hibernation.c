@@ -545,7 +545,7 @@ static void save_auth_and_params_to_disk(struct work_struct *work)
 static void save_params_to_disk(void *data, unsigned short root_swap)
 {
 	root_swap_dev = root_swap;
-	queue_work(system_wq, &save_params_work);
+	queue_work(system_percpu_wq, &save_params_work);
 }
 
 static int poweroff_notifier(struct notifier_block *nb,

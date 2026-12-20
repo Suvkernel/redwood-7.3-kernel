@@ -1140,7 +1140,7 @@ static int usb_psy_debounce_online(struct battery_chg_dev *bcdev,
 		pr_debug("USB port %d: holding detach seen %u ms after attach\n",
 			 port, jiffies_to_msecs(now - bcdev->usb_attach_jiffies[port]));
 		/* Re-notify when the hold ends so a real unplug is reported */
-		mod_delayed_work(system_wq, &bcdev->usb_online_debounce_work,
+		mod_delayed_work(system_percpu_wq, &bcdev->usb_online_debounce_work,
 				 msecs_to_jiffies(USB_DETACH_HOLD_MS) + 1);
 	}
 
@@ -1330,7 +1330,7 @@ static int battery_psy_set_fcc(struct battery_chg_dev *bcdev, int val);
 static void sw_chg_ctrl_kick(struct battery_chg_dev *bcdev)
 {
 	if (!bcdev->chg_ctrl_en)
-		mod_delayed_work(system_wq, &bcdev->sw_chg_ctrl_work,
+		mod_delayed_work(system_percpu_wq, &bcdev->sw_chg_ctrl_work,
 				 msecs_to_jiffies(SW_CHG_CTRL_DELAY_MS));
 }
 

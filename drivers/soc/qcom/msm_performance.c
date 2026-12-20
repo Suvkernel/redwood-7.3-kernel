@@ -440,7 +440,7 @@ static ssize_t set_cpu_min_freq(struct kobject *kobj,
 			if (per_cpu(msm_perf_cpu_stats, cpu).min)
 				boosted = true;
 		if (boosted)
-			mod_delayed_work(system_wq, &min_freq_expire_work,
+			mod_delayed_work(system_percpu_wq, &min_freq_expire_work,
 					 msecs_to_jiffies(boost_expire_ms));
 		else
 			cancel_delayed_work(&min_freq_expire_work);

@@ -472,7 +472,7 @@ static irqreturn_t q6v5_wdog_interrupt(int irq, void *data)
 	qcom_q6v5_send_modem_crash_uevent(q6v5, "watchdog", get_cycles());
 
 	if (q6v5->rproc->recovery_disabled) {
-		queue_work(system_unbound_wq, &q6v5->crash_handler);
+		queue_work(system_dfl_wq, &q6v5->crash_handler);
 	} else {
 		__pm_stay_awake(q6v5->ws);
 		rproc_report_crash(q6v5->rproc, RPROC_WATCHDOG);
@@ -530,7 +530,7 @@ static irqreturn_t q6v5_fatal_interrupt(int irq, void *data)
 	qcom_q6v5_send_modem_crash_uevent(q6v5, "fatal", get_cycles());
 
 	if (q6v5->rproc->recovery_disabled) {
-		queue_work(system_unbound_wq, &q6v5->crash_handler);
+		queue_work(system_dfl_wq, &q6v5->crash_handler);
 	} else {
 		__pm_stay_awake(q6v5->ws);
 		rproc_report_crash(q6v5->rproc, RPROC_FATAL_ERROR);
