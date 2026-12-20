@@ -557,16 +557,29 @@ int qrtr_endpoint_post(struct qrtr_endpoint *ep, const void *data, size_t len)
 	} else {
 		ipc = qrtr_port_lookup(cb->dst_port);
 		if (!ipc)
-			goto err;
+			goto drop;
 
 		if (sock_queue_rcv_skb(&ipc->sk, skb)) {
 			qrtr_port_put(ipc);
-			goto err;
+			goto drop;
 		}
 
 		qrtr_port_put(ipc);
 	}
 
+	return 0;
+
+drop:
+	/*
+	 * A well formed packet for a port that has closed, typically a QMI
+	 * reply arriving after its client exited, or for a full socket. It is
+	 * not malformed, so do not report it as -EINVAL: the transports log
+	 * that as an invalid packet.
+	 */
+	pr_debug_ratelimited("qrtr: dropped type %u for %u:%u from %u:%u\n",
+			     cb->type, cb->dst_node, cb->dst_port,
+			     cb->src_node, cb->src_port);
+	kfree_skb(skb);
 	return 0;
 
 err:
