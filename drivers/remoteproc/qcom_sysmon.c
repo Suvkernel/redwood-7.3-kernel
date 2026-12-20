@@ -659,7 +659,7 @@ static inline void send_event(struct qcom_sysmon *sysmon, struct qcom_sysmon *so
 		ret = ssctl_send_event(sysmon, source);
 		if (ret == 1) {
 			/* Retry with older ssctl event */
-			dev_err(sysmon->dev, "Retrying legacy EVENT_REQ\n");
+			dev_dbg(sysmon->dev, "Retrying legacy EVENT_REQ\n");
 			ret = ssctl_send_event_legacy(sysmon, source);
 		}
 		/* if ret !=1 we dont retry */
