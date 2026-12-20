@@ -2256,7 +2256,7 @@ static void msm_geni_uart_ev_cb(struct dma_chan *ch,
 		break;
 	case MSM_GPI_QUP_NOTIFY:
 		if (geni_stat & M_ILLEGAL_CMD_EN) {
-			WARN_ON(1);
+			WARN_ON_ONCE(1);
 			goto exit_ev_cb;
 		}
 		if (geni_stat & M_CMD_OVERRUN_EN)
