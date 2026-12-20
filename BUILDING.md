@@ -1,13 +1,14 @@
-# Building the redwood 6.18 kernel
+# Building the redwood 7.3 kernel
 
 `build.sh` builds everything that makes up this kernel on any x86_64 Linux
 machine, from a clean clone:
 
-- the kernel `Image` and the 238 in-tree modules,
-- the 73 vendor modules from
-  [redwood-6.18-modules](https://github.com/Suvkernel/redwood-6.18-modules),
+- the kernel `Image` and the in-tree modules,
+- the vendor modules from
+  [redwood-7.3-modules](https://github.com/Suvkernel/redwood-7.3-modules),
 - `dtbo.img` from
-  [redwood-6.18-devicetrees](https://github.com/Suvkernel/redwood-6.18-devicetrees),
+  [redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees),
+- the SUSFS module,
 - a flashable AnyKernel3 zip with all of the above.
 
 It downloads its own toolchain, pinned to the exact versions the published
@@ -40,20 +41,22 @@ few common build packages.
 ## Quick start
 
 ```sh
-git clone --depth=1 https://github.com/Suvkernel/redwood-6.18-kernel
-cd redwood-6.18-kernel
+git clone --depth=1 https://github.com/Suvkernel/redwood-7.3-kernel
+cd redwood-7.3-kernel
 ./build.sh
 ```
 
 The first run downloads the toolchain and takes the longest. When it's done,
-the output is in `../redwood-618-build/dist`:
+the output is in `../redwood-73-build/dist`:
 
 | File | What it is |
 |---|---|
-| `Suvkernel-<version>-redwood-<date>.zip` | Flashable zip: kernel, all modules, dtbo |
+| `Suvkernel-<version>-redwood-b<N>-<date>.zip` | Flashable zip: kernel, all modules, dtbo, SUSFS |
 | `Image` | The kernel |
 | `dtbo.img` | redwood's board overlay |
-| `modules/` | All 311 modules, stripped, with `modules.load` and the `depmod` files |
+| `modules/` | All 282 modules, stripped, with `modules.load` and the `depmod` files |
+| `hyperos/` | The HyperOS-only modules |
+| `susfs_guard_lkm.ko` | SUSFS v2.4.0, loaded by ksud at boot |
 
 ## Steps
 
@@ -65,9 +68,10 @@ changing one:
 |---|---|
 | `tools` | Downloads the toolchain into `toolchain/`. Skips what is already there |
 | `kernel` | Configures with `gki_defconfig` + `vendor/redwood.config`, builds `Image` and the in-tree modules |
-| `modules` | Clones redwood-6.18-modules (once), builds the vendor modules, collects all 311 into `dist/modules` |
-| `dtbo` | Clones redwood-6.18-devicetrees (once), builds `dist/dtbo.img` |
-| `zip` | Packs `Image`, `dtbo.img` and the modules into the AnyKernel3 zip |
+| `susfs` | Builds the SUSFS module from `drivers/kernelsu/susfs` into `dist/susfs_guard_lkm.ko` |
+| `modules` | Clones redwood-7.3-modules (once), builds the vendor modules, collects all 282 into `dist/modules` |
+| `dtbo` | Clones redwood-7.3-devicetrees (once), builds `dist/dtbo.img` |
+| `zip` | Packs `Image`, `dtbo.img`, the modules and SUSFS into the AnyKernel3 zip |
 | `clean` | Deletes the build output. The toolchain and the cloned sources stay |
 
 ```sh
@@ -85,7 +89,7 @@ Set these as environment variables, for example
 
 | Variable | Default | What it sets |
 |---|---|---|
-| `WORK` | `../redwood-618-build` | Where everything goes: toolchain, sources, build output |
+| `WORK` | `../redwood-73-build` | Where everything goes: toolchain, sources, build output |
 | `TC` | `$WORK/toolchain` | Toolchain directory. Point several work directories at one to share it |
 | `JOBS` | number of CPUs | Parallel build jobs. Use 4 on 8 GB of RAM |
 | `BUILD_NUMBER` | `1` | The `#N` in `uname -v` |
@@ -93,24 +97,27 @@ Set these as environment variables, for example
 | `MODULES_REF`, `DT_REF` | `main` | Branch of the modules and devicetrees repositories to clone |
 | `CLANG_DIR` | downloaded | Use an existing `clang-r596125` directory instead of downloading one |
 | `PAHOLE` | downloaded | Use an existing pahole instead of downloading one |
+| `WALT` | `0` | `1` builds `sched-walt.ko`. It needs the android17 dynamic task_struct size, which 7.3 lacks, so it stays off |
+| `SIGN_KEY` | `~/.suvkernel-keys/suvkernel` | Key pair (`.pk8`, `.x509.pem`) the zip is signed with. Without it the zip is unsigned |
 
 The vendor modules and devicetrees are cloned into
-`$WORK/redwood-6.18-modules` and `$WORK/redwood-6.18-devicetrees`. If those
+`$WORK/redwood-7.3-modules` and `$WORK/redwood-7.3-devicetrees`. If those
 directories already exist, `build.sh` uses them as they are and never pulls
 or resets them, so you can work on them there.
 
 ## Layout of the work directory
 
 ```
-redwood-618-build/
+redwood-73-build/
   toolchain/                 clang, rust, bindgen, pahole, mkdtboimg, AnyKernel3
   out/                       kernel build (O=)
-  redwood-6.18-kernel  ->    symlink to this kernel tree
-  redwood-6.18-modules/      vendor module sources
-  redwood-6.18-devicetrees/  devicetree sources
+  redwood-7.3-kernel  ->     symlink to this kernel tree
+  redwood-7.3-modules/       vendor module sources
+  redwood-7.3-devicetrees/   devicetree sources
   vb/                        vendor module builds, one directory and log per tree
+  susfs-lkm/                 SUSFS module build
   out-dt/                    devicetree build
-  logs/                      kernel.log, dt.log, depmod.log
+  logs/                      kernel.log, susfs.log, dt.log, depmod.log
   dist/                      the results
 ```
 
@@ -124,8 +131,8 @@ All pinned, all downloaded by `./build.sh tools`:
 | Rust | 1.88.0 with `rust-src` and `rustfmt` | rustup, installed inside `toolchain/` |
 | bindgen | 0.72.1 | `cargo install bindgen-cli` |
 | pahole | v1.25 | AOSP `kernel/prebuilts/build-tools` |
-| mkdtboimg | — | AOSP `platform/system/libufdt` |
-| AnyKernel3 | — | osm0sis/AnyKernel3 |
+| mkdtboimg | latest | AOSP `platform/system/libufdt` |
+| AnyKernel3 | latest | osm0sis/AnyKernel3 |
 
 Why these exact versions:
 
@@ -135,25 +142,25 @@ Why these exact versions:
   an error if that happens.
 - **pahole 1.25 from Android's build-tools**. Upstream pahole 1.25 fails to
   generate this kernel's BTF ("per-CPU variables limit").
-- **Clang r596125** is what Android builds `android17-6.18` with, and the
-  prebuilt kernel was built with it.
+- **Clang r596125** is the version the published 7.3 kernel is built with.
 
 Your own rustup or `~/.cargo` aren't touched: Rust lives in
 `toolchain/rustup` and `toolchain/cargo`.
 
 ## Flashing the zip
 
-The zip is for a ROM that already runs a 6.18 kernel (one built with the
-[prebuilt](https://github.com/Suvkernel/device_xiaomi_redwood-kernel-6.18)).
-It refuses to install on a 5.4 or 6.12 ROM.
+The zip is for a ROM that runs the 6.18 or 7.3 kernel. It refuses to
+install on any other ROM.
 
 1. Copy the zip to the phone.
-2. Flash it in recovery, or with an app that flashes AnyKernel3 zips.
+2. Flash it from a rooted system (KernelSU or Magisk).
 3. Reboot.
 
-It replaces the kernel in `boot` and puts the matching modules in the boot
-ramdisk, keeping root, then writes `dtbo`. Keep a backup of your `boot` and
-`dtbo` before you flash a kernel you built yourself.
+It replaces the kernel in `boot`, puts the matching modules in the boot
+ramdisk, writes `dtbo` and installs the SUSFS loader to
+`/data/adb/suvkernel`. It also removes the 6.18 KernelSU LKM, since
+KernelSU-Next is built in. Keep a backup of your `boot` and `dtbo` before
+you flash a kernel you built yourself.
 
 ## Building by hand
 
@@ -168,19 +175,22 @@ $M gki_defconfig vendor/redwood.config
 $M -j$(nproc) Image modules
 ```
 
-The vendor module scripts are in `redwood-6.18-modules/bringup`, see its
+The vendor module scripts are in `redwood-7.3-modules/bringup`, see its
 README.
 
 ## Things to know
 
 - **Rebuild every module with the kernel.** The vermagic includes the exact
-  kernel version, and every sublevel update (6.18.x) changes it. A new
+  kernel version, and every sublevel update (7.3.x) changes it. A new
   `Image` with old modules doesn't boot.
 - **Build `Image` and the in-tree modules together.** pahole's BTF isn't
   the same from one link to the next, and the in-tree modules carry BTF split
   against that exact `vmlinux`. `build.sh kernel` always builds both in one
   go. The vendor modules use distilled BTF and don't care.
-- **The modules aren't signed.** Same as the published prebuilt.
+- **The modules aren't signed.**
+- **SUSFS stays out of the boot ramdisk.** It uses symbols the kernel
+  doesn't export, so only ksud's loader can load it. modpost warns about
+  them, which is expected.
 - **`sync_fence` and `hw_fence` fail to build.** They're in mm-drivers but
   yupik doesn't use them, so that's expected.
 - `modules.list` and `modules.load` in [`redwood/`](redwood) say which

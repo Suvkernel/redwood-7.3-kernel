@@ -1,123 +1,105 @@
-# Linux 6.18 for redwood (SM7325)
+# Linux 7.3 for redwood (SM7325)
 
-Kernel source for the **Redmi Note 12 Pro 5G / POCO X5 Pro 5G** (`redwood`,
-Snapdragon 778G, SM7325 "yupik"). It brings Qualcomm's lahaina/yupik
-platform from the 6.12 CLO kernel onto Android Common Kernel 6.18.
+Kernel source for the Redmi Note 12 Pro 5G / POCO X5 Pro 5G (`redwood`,
+Snapdragon 778G, SM7325 "yupik"). It moves the Qualcomm lahaina/yupik
+platform of the redwood 6.18 kernel onto Android Common Kernel 7.3.
 
 | | |
 |---|---|
-| Version | Suvkernel 4.5, Linux 6.18.67 (`6.18.67-Suvkernel`) |
-| Base | ACK `android17-6.18`, with `android17-6.18-lts` merged in |
-| Platform | Qualcomm common kernel delta and soc-repo drivers, carried over from 6.12 |
+| Version | Suvkernel 4.9, Linux 7.3.5 (`7.3.5-android18-Suvkernel`) |
+| Base | ACK `android18-7.3`, with `android18-7.3-lts` merged in |
+| Platform | Qualcomm common kernel delta and soc-repo drivers, from 6.18 |
 | Layout | GKI: generic code built in, SoC and board drivers as modules |
 | Config | `gki_defconfig` + `vendor/redwood.config` |
+| Root | KernelSU-Next v3.4.2 built in, SUSFS v2.4.0 as a module |
 | Toolchain | Android Clang 22.0.2 (r596125), Rust 1.88.0, bindgen 0.72.1 |
-| Runs | PixelOS 17 and AOSPA as a daily driver, and HyperOS 4 ports |
+| Tested on | PixelOS 17.2 (QPR2) |
+
+The 7.3 port is in testing and its releases are pre-releases. The 6.18
+kernel remains the stable one:
+[redwood-6.18-kernel](https://github.com/Suvkernel/redwood-6.18-kernel).
 
 ## Repositories
 
 | Repository | Contents |
 |---|---|
-| **redwood-6.18-kernel** (this one) | The kernel |
-| [redwood-6.18-modules](https://github.com/Suvkernel/redwood-6.18-modules) | Vendor and out-of-tree modules: display, GPU, audio, camera, video, Wi-Fi, data, securemsm, redwood drivers, and their build scripts |
-| [redwood-6.18-devicetrees](https://github.com/Suvkernel/redwood-6.18-devicetrees) | The SoC and redwood devicetrees (dtb and dtbo), and the porting status |
-| [device_xiaomi_redwood-kernel-6.18](https://github.com/Suvkernel/device_xiaomi_redwood-kernel-6.18) | Ready-made Image, modules, dtb and dtbo for ROM builds |
-| [device_xiaomi_redwood](https://github.com/suvojeet-sengupta/device_xiaomi_redwood/tree/seventeen) | Android device tree, PixelOS 17 (`seventeen`) |
-| [device_xiaomi_redwood_clo](https://github.com/suvojeet-sengupta/device_xiaomi_redwood_clo/tree/6.18) | Android device tree, AOSPA (`6.18`) |
-| [vendor_xiaomi_redwood_pixelos](https://github.com/suvojeet-sengupta/vendor_xiaomi_redwood_pixelos/tree/seventeen) | Vendor blobs for the PixelOS tree |
+| **redwood-7.3-kernel** (this one) | The kernel |
+| [redwood-7.3-modules](https://github.com/Suvkernel/redwood-7.3-modules) | Vendor and out-of-tree modules and their build scripts |
+| [redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees) | The SoC and redwood devicetrees (dtb and dtbo) and the port status |
 
-## What's on top of ACK
+## Changes on top of ACK
 
-**Platform**
-- Qualcomm's common kernel changes and soc-repo drivers from 6.12, merged into 6.18's build
-- Generic drivers restored where Qualcomm's tree replaced them
-- `vendor/redwood.config`, built from Qualcomm's `lahaina_perf` config
-- The `android17-6.18` GKI KMI kept, so KernelSU's LKM loads
+Platform
+- The redwood 6.18 platform: Qualcomm's common kernel changes, the soc-repo drivers and `vendor/redwood.config`
+- Core Qualcomm drivers (remoteproc, glink, smp2p, qmi, rpmh, clocks, SMMU, cpufreq) merged against their 7.3 versions
+- 7.3 boot fixes for yupik: 32-bit EL0 kept for the boringssl self test, and the shared GPIO scan disabled for the panel reset line
+- IOVA allocation in the fast SMMU and PCIe code fixed for the 7.x `bitmap_find_next_zero_area()`
+- qrtr: the 7.3 `af_qrtr.c` with the `vendor_qrtr` port check, so the modem receives the HELLO and both SIMs register
 
-**Boot, memory and IOMMU**
-- 6.18 early boot fixed for yupik
-- arm-smmu: domain page sizes set for 6.18, and the TLB invalidated on unmap
-- Reserved IOVA regions translated the 6.12 way again. Without that, the WPSS firmware crashed on its first access
-- Qualcomm fastmap DMA ops. Without them, UFS reads returned stale data
-- zram recompresses idle pages with zstd
+Root
+- KernelSU-Next v3.4.2, built in
+- The su redirect reads the first syscall argument from `orig_x0`, as arm64 7.3 passes it (tiann/KernelSU#3983)
+- SUSFS v2.4.0 (`susfs_guard_lkm.ko`), loaded by ksud at post-fs-data, using the kernel's kallsyms tables
 
-**Power and scheduling**
-- WALT removed: plain EAS with schedutil
-- Fast PELT and the TEO cpuidle governor by default
-- RT tasks get a 25% uclamp floor
-- `msm_performance` sets its frequency floors under EAS
-- The CPU cluster power domain syncs (`qcom,lpm-cluster-dev`), so the SoC reaches deep sleep
-- UCSI handles connector changes outside the RX worker, so USB doesn't drop on plug-in
-- The charger firmware reports a short disconnect right after the plug goes in. The
-  charger driver hides it, so the charging sound and animation play once, not twice
-
-**Audio, data and Android**
-- The `snd_pcm_check_no_buffer` vendor hook, dropped in 6.18, is back. Voice calls need it
-- The ASoC "no BE" check moved back from open to prepare. The sound trigger HAL opens its PCM before routing it
-- qrtr: `vendor_qrtr` can bind the control ports
-- SELinux: optional fallback to the pre-xperm netlink check (`redwood.nlmsg_legacy`), for vendor policy that lacks the 6.18 `allowxperm` rules
-- Rust enabled for ashmem and the Rust Binder driver (`binder.impl=rust`)
+Android
+- NetBpfLoad is given a 7.2 release from `newuname()`, so the QPR2 Tethering APEX loads its netd programs. To be removed once the ROM supports 7.3
+- Rust enabled for ashmem and the Rust Binder driver
 - BTF included
 
-**HyperOS 4**
-- HyperOS needs Xiaomi-only modules that AOSP doesn't use: `mi_disp` (display
-  features), `millet`, `metis` and `migt` (TurboSched) and `low_lat_mem`. They are
-  built from [redwood-6.18-modules](https://github.com/Suvkernel/redwood-6.18-modules)
-  and shipped apart from the regular modules
-- The flashable zip checks the ROM and adds them only on HyperOS. AOSP ROMs get the
-  same boot ramdisk as without them
-- The zip also removes the module folders older Suvkernel versions left in the boot
-  ramdisk, so upgrades don't fill the boot partition
+Scheduling
+- WALT disabled: EAS with schedutil, the CASS module and the TEO cpuidle governor
 
-**Bring-up aids**
-- `redwood_splashcon`: an optional console on the boot splash (`redwood_splashcon.enable=1`)
+HyperOS
+- `mi_disp`, `millet`, `metis`, `migt` and `low_lat_mem` are shipped separately and installed only on HyperOS
 
-`git log --author=suvojeet` lists every one of these commits.
+`git log --author=suvojeet` lists the redwood commits.
 
 ## Building
 
-One script builds the kernel, all 311 modules, `dtbo.img` and a flashable
-zip on any x86_64 Linux machine. It downloads its own pinned toolchain.
+`build.sh` builds the kernel, the vendor modules, `dtbo.img`, the SUSFS
+module and a flashable zip on any x86_64 Linux machine, with a pinned
+toolchain it downloads itself.
 
 ```sh
-git clone --depth=1 https://github.com/Suvkernel/redwood-6.18-kernel
-cd redwood-6.18-kernel
+git clone --depth=1 https://github.com/Suvkernel/redwood-7.3-kernel
+cd redwood-7.3-kernel
 ./build.sh
 ```
 
-The results land in `../redwood-618-build/dist`. [BUILDING.md](BUILDING.md)
-covers the requirements, the single steps, the options and what to watch
-out for.
+Output goes to `../redwood-73-build/dist`. See [BUILDING.md](BUILDING.md)
+for requirements, steps and options.
 
-To build a ROM, use the
-[prebuilt](https://github.com/Suvkernel/device_xiaomi_redwood-kernel-6.18)
-and nothing has to be compiled.
+## Installing
+
+Flash the zip from a rooted system on a ROM that uses the 6.18 or 7.3
+kernel, then reboot. It installs the kernel, `dtbo`, the modules and the
+SUSFS loader, and removes the 6.18 KernelSU LKM. User data is not
+modified. To return to 6.18, flash a 6.18 Suvkernel zip the same way.
 
 ## Updating
 
-`main` follows `android17-6.18` and `android17-6.18-lts` from
-`https://android.googlesource.com/kernel/common`. The stable sublevels
-(6.18.x) arrive through `-lts`.
-
-Every new sublevel changes the module vermagic, so all of the modules (in-tree
-and vendor) have to be rebuilt along with the Image. A new Image with old
-modules won't boot.
+`main` follows `android18-7.3` and `android18-7.3-lts` from
+`https://android.googlesource.com/kernel/common`. Each new sublevel changes
+the module vermagic, so the in-tree and vendor modules must be rebuilt
+with the Image.
 
 ## Status
 
-What works and what doesn't is tracked in
-[redwood-6.18-devicetrees](https://github.com/Suvkernel/redwood-6.18-devicetrees#status).
-In short:
-- Working: display, GPU, touch, audio and calls, camera, video, Wi-Fi, Bluetooth, mobile data on both SIMs, sensors, fingerprint, charging, deep sleep
-- Kept off: CoreSight, the Qualcomm watchdog and `tz_log`
+Tracked in
+[redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees#status).
+
+- Working: boot, display, GPU, touch with double tap to wake, Wi-Fi, both SIMs with 5G, root
+- Not yet verified on 7.3: audio and calls, camera, Bluetooth, deep sleep
+- Under observation: freezes seen on early builds. A CASS crash that matches them is fixed in build 55
 
 ## Credits
 
 - Google, for the Android Common Kernel
 - Qualcomm (CodeLinaro), for the lahaina/yupik platform
+- KernelSU-Next and SUSFS
 - The Linux kernel community
 
-The original ACK contribution guide is in [README.ACK.md](README.ACK.md).
+The ACK contribution guide is in [README.ACK.md](README.ACK.md).
 
 ## License
 
