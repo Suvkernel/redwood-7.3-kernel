@@ -26,6 +26,7 @@ kernel remains the stable one:
 | **redwood-7.3-kernel** (this one) | The kernel |
 | [redwood-7.3-modules](https://github.com/Suvkernel/redwood-7.3-modules) | Vendor and out-of-tree modules and their build scripts |
 | [redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees) | The SoC and redwood devicetrees (dtb and dtbo) and the port status |
+| [device_xiaomi_redwood-kernel-7.3](https://github.com/Suvkernel/device_xiaomi_redwood-kernel-7.3) | Prebuilt Image, modules, dtb and dtbo for ROM builds |
 
 ## Changes on top of ACK
 
@@ -35,6 +36,7 @@ Platform
 - 7.3 boot fixes for yupik: 32-bit EL0 kept for the boringssl self test, and the shared GPIO scan disabled for the panel reset line
 - IOVA allocation in the fast SMMU and PCIe code fixed for the 7.x `bitmap_find_next_zero_area()`
 - qrtr: the 7.3 `af_qrtr.c` with the `vendor_qrtr` port check, so the modem receives the HELLO and both SIMs register
+- The Qualcomm USB audio offload service, adapted to 7.3, so calls work through USB-C headsets
 
 Root
 - KernelSU-Next v3.4.2, built in
@@ -45,9 +47,11 @@ Android
 - NetBpfLoad is given a 7.2 release from `newuname()`, so the QPR2 Tethering APEX loads its netd programs. To be removed once the ROM supports 7.3
 - Rust enabled for ashmem and the Rust Binder driver
 - BTF included
+- No callers left on the system workqueues 7.x deprecates
 
 Scheduling
 - WALT disabled: EAS with schedutil, the CASS module and the TEO cpuidle governor
+- PELT with a 16 ms half-life, separate schedutil up and down rate limits, and the iowait boost off by default
 
 HyperOS
 - `mi_disp`, `millet`, `metis`, `migt` and `low_lat_mem` are shipped separately and installed only on HyperOS
@@ -88,9 +92,8 @@ with the Image.
 Tracked in
 [redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees#status).
 
-- Working: boot, display, GPU, touch with double tap to wake, Wi-Fi, both SIMs with 5G, root
-- Not yet verified on 7.3: audio and calls, camera, Bluetooth, deep sleep
-- Under observation: freezes seen on early builds. A CASS crash that matches them is fixed in build 55
+- Working: boot, display, GPU, touch with double tap to wake, Wi-Fi, both SIMs with 5G, calls, speaker, earpiece, 3.5 mm and USB-C headphones (including calls through USB audio offload), camera, Bluetooth, fingerprint, sensors, charging, root
+- Not yet verified on 7.3: deep sleep over long idle periods
 
 ## Credits
 
