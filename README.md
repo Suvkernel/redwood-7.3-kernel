@@ -6,7 +6,7 @@ platform of the redwood 6.18 kernel onto Android Common Kernel 7.3.
 
 | | |
 |---|---|
-| Version | Suvkernel 4.9 Stable Beta, Linux 7.3.5 (`7.3.5-android18-Suvkernel`), build #69 |
+| Version | Suvkernel 4.9 Stable Beta, Linux 7.3.5 (`7.3.5-android18-Suvkernel`), build #70 |
 | Base | ACK `android18-7.3`, with `android18-7.3-lts` merged in |
 | Platform | Qualcomm common kernel delta and soc-repo drivers, from 6.18 |
 | Layout | GKI: generic code built in, SoC and board drivers as modules |
