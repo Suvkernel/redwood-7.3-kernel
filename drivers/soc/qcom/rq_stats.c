@@ -115,7 +115,7 @@ static int __init msm_rq_stats_init(void)
 	/* Bail out if this is not an SMP Target */
 	return -EPERM;
 #endif
-	rq_wq = create_singlethread_workqueue("rq_stats");
+	rq_wq = alloc_ordered_workqueue("rq_stats", WQ_MEM_RECLAIM);
 	if (!rq_wq)
 		return -ENOMEM;
 	INIT_WORK(&rq_info.def_timer_work, def_work_fn);

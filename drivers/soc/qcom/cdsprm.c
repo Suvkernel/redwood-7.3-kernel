@@ -2165,7 +2165,7 @@ static int __init cdsprm_init(void)
 	}
 
 	gcdsprm.delay_work_queue =
-			create_singlethread_workqueue("cdsprm-wq-delay");
+			alloc_ordered_workqueue("cdsprm-wq-delay", WQ_MEM_RECLAIM);
 
 	if (!gcdsprm.delay_work_queue) {
 		err = -ENOMEM;

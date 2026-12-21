@@ -303,7 +303,7 @@ static int cap1296_ts_init(struct i2c_client *client,
 		set_bit(key_array[i], input_device->keybit);
 
 	//create a workqueue
-	cap->wq = create_singlethread_workqueue("kworkqueue_ts");
+	cap->wq = alloc_ordered_workqueue("kworkqueue_ts", WQ_MEM_RECLAIM);
 	if (!cap->wq) {
 		dev_err(&client->dev, "Could not create workqueue\n");
 		goto error_wq_create;

@@ -659,7 +659,7 @@ static int pmic_glink_probe(struct platform_device *pdev)
 		}
 	}
 
-	pgdev->rx_wq = create_singlethread_workqueue("pmic_glink_rx");
+	pgdev->rx_wq = alloc_ordered_workqueue("pmic_glink_rx", WQ_MEM_RECLAIM);
 	if (!pgdev->rx_wq) {
 		pr_err("Failed to create pmic_glink_rx wq\n");
 		return -ENOMEM;

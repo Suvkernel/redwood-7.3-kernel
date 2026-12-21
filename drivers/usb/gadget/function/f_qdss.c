@@ -813,7 +813,7 @@ static struct f_qdss *alloc_usb_qdss(char *channel_name)
 	if (!qdss)
 		return ERR_PTR(-ENOMEM);
 
-	qdss->wq = create_singlethread_workqueue(channel_name);
+	qdss->wq = alloc_ordered_workqueue("%s", WQ_MEM_RECLAIM, channel_name);
 	if (!qdss->wq) {
 		kfree(qdss);
 		return ERR_PTR(-ENOMEM);

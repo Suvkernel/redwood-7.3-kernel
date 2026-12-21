@@ -1728,7 +1728,7 @@ static struct f_cdev *f_cdev_alloc(char *func_name, int portno)
 	INIT_LIST_HEAD(&port->read_queued);
 	INIT_LIST_HEAD(&port->write_pool);
 
-	port->fcdev_wq = create_singlethread_workqueue(port->name);
+	port->fcdev_wq = alloc_ordered_workqueue("%s", WQ_MEM_RECLAIM, port->name);
 	if (!port->fcdev_wq) {
 		pr_err("Unable to create workqueue fcdev_wq for port:%s\n",
 						port->name);

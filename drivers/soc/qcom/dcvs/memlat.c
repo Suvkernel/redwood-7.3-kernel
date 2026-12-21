@@ -1377,7 +1377,8 @@ static int memlat_sampling_init(void)
 {
 	struct device *dev = memlat_data->dev;
 
-	memlat_data->memlat_wq = create_freezable_workqueue("memlat_wq");
+	memlat_data->memlat_wq = alloc_workqueue("memlat_wq",
+					WQ_FREEZABLE | WQ_UNBOUND | WQ_MEM_RECLAIM, 1);
 	if (!memlat_data->memlat_wq) {
 		dev_err(dev, "Couldn't create memlat workqueue.\n");
 		return -ENOMEM;

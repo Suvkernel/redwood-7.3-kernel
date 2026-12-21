@@ -641,7 +641,8 @@ scmi_out:
 	spin_lock_init(&info->free_list_lock);
 	spin_lock_init(&info->full_list_lock);
 	if (!cpucp_wq)
-		cpucp_wq = create_freezable_workqueue("cpucp_wq");
+		cpucp_wq = alloc_workqueue("cpucp_wq",
+					WQ_FREEZABLE | WQ_UNBOUND | WQ_MEM_RECLAIM, 1);
 
 	info->ch = mbox_request_channel(cl, 0);
 	if (IS_ERR(info->ch)) {

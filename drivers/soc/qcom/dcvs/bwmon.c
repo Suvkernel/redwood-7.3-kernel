@@ -2200,7 +2200,8 @@ static int init_and_start_bwmon(struct platform_device *pdev, struct bwmon *m)
 
 	mutex_lock(&bwmon_lock);
 	if (!bwmon_wq) {
-		bwmon_wq = create_freezable_workqueue("bwmon_wq");
+		bwmon_wq = alloc_workqueue("bwmon_wq",
+					WQ_FREEZABLE | WQ_UNBOUND | WQ_MEM_RECLAIM, 1);
 		if (!bwmon_wq) {
 			dev_err(dev, "Couldn't create bwmon workqueue.\n");
 			mutex_unlock(&bwmon_lock);
