@@ -6,7 +6,7 @@ platform of the redwood 6.18 kernel onto Android Common Kernel 7.3.
 
 | | |
 |---|---|
-| Version | Suvkernel 4.9 Stable Beta, Linux 7.3.5 (`7.3.5-android18-Suvkernel`), build #70 |
+| Version | Suvkernel 4.9 Stable Beta, Linux 7.3.5 (`7.3.5-android18-Suvkernel`), build #76 |
 | Base | ACK `android18-7.3`, with `android18-7.3-lts` merged in |
 | Platform | Qualcomm common kernel delta and soc-repo drivers, from 6.18 |
 | Layout | GKI: generic code built in, SoC and board drivers as modules |
@@ -53,6 +53,11 @@ Scheduling
 - WALT disabled: EAS with schedutil, the CASS module and the TEO cpuidle governor
 - PELT with a 16 ms half-life, separate schedutil up and down rate limits, and the iowait boost off by default
 - BORE 7.0.4 by Masahito Suzuki, from build 70: short interactive tasks run ahead of long running ones. `kernel.sched_bore` controls it at runtime
+
+Memory and network
+- zram from the 7.4 development tree, by Sergey Senozhatsky: reads no longer wait for a compression stream
+- MGLRU, swap and EEVDF changes picked from 7.4
+- BBRv3 as the default TCP congestion control, with BBR still built in
 
 HyperOS
 - `mi_disp`, `millet`, `metis`, `migt` and `low_lat_mem` are shipped separately and installed only on HyperOS
