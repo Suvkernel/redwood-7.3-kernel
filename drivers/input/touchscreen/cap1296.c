@@ -4,7 +4,7 @@
  */
 
 #include <linux/delay.h>
-#include <linux/gpio.h>
+#include <linux/gpio/consumer.h>
 #include <linux/i2c.h>
 #include <linux/input.h>
 #include <linux/interrupt.h>
@@ -12,7 +12,6 @@
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/of.h>
-#include <linux/of_gpio.h>
 #include <linux/printk.h>
 #include <linux/regulator/consumer.h>
 #include <linux/slab.h>
@@ -48,7 +47,7 @@ struct cap1296_device {
 	struct input_dev *input;
 	struct regulator *vddio;
 	int irq;
-	int irq_gpio;
+	struct gpio_desc *irq_gpio;
 	uint8_t *touch_data;
 	uint8_t device_id;
 	bool init_complete;
@@ -486,7 +485,6 @@ static void cap1296_ts_worker(struct work_struct *work)
 static int cap1296_probe(struct i2c_client *client)
 {
 	struct cap1296_device *cap = NULL;
-	struct device_node *np = client->dev.of_node;
 	uint8_t state;
 	int ret;
 
@@ -507,11 +505,10 @@ static int cap1296_probe(struct i2c_client *client)
 	cap->dev = &client->dev;
 	dev_set_drvdata(cap->dev, cap);
 
-	cap->irq_gpio = of_get_named_gpio(np, "irq-gpio", 0);
-	if (cap->irq_gpio <= 0) {
-		dev_err(&client->dev, "Fail to get irq gpio\n");
-		return -1;
-	}
+	cap->irq_gpio = devm_gpiod_get(&client->dev, "irq", GPIOD_IN);
+	if (IS_ERR(cap->irq_gpio))
+		return dev_err_probe(&client->dev, PTR_ERR(cap->irq_gpio),
+				     "Fail to get irq gpio\n");
 
 	cap->vddio = regulator_get(cap->dev, "vddio");
 	if (IS_ERR_OR_NULL(cap->vddio)) {
@@ -538,10 +535,10 @@ static int cap1296_probe(struct i2c_client *client)
 		goto ldo_err;
 	}
 
-	cap->irq = gpio_to_irq(cap->irq_gpio);
+	cap->irq = gpiod_to_irq(cap->irq_gpio);
 	if (cap->irq < 0) {
-		dev_err(&client->dev, "gpio_to_irq failed, irq_gpio=%d ret=%d\n",
-			cap->irq_gpio, cap->irq);
+		dev_err(&client->dev, "gpiod_to_irq failed, ret=%d\n",
+			cap->irq);
 			ret = cap->irq;
 		goto ldo_err;
 	}
