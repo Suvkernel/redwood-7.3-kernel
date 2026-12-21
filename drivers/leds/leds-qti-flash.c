@@ -6,7 +6,7 @@
 #define pr_fmt(fmt)	"qti-flash: %s: " fmt, __func__
 
 #include <linux/errno.h>
-#include <linux/gpio.h>
+#include <linux/gpio/consumer.h>
 #include <linux/hrtimer.h>
 #include <linux/interrupt.h>
 #include <linux/kernel.h>
@@ -14,7 +14,6 @@
 #include <linux/leds-qti-flash.h>
 #include <linux/module.h>
 #include <linux/of_device.h>
-#include <linux/of_gpio.h>
 #include <linux/of_irq.h>
 #include <linux/platform_device.h>
 #include <linux/power_supply.h>
@@ -187,7 +186,7 @@ struct qti_flash_led {
 	spinlock_t			lock;
 	u32				num_fnodes;
 	u32				num_snodes;
-	int				*hw_strobe_gpio;
+	struct gpio_desc		**hw_strobe_gpio;
 	int				all_ramp_up_done_irq;
 	int				all_ramp_down_done_irq;
 	int				led_fault_irq;
@@ -465,8 +464,8 @@ static int qti_flash_led_enable(struct flash_node_data *fnode)
 	fnode->configured = true;
 
 	if ((fnode->strobe_sel == HW_STROBE) &&
-		gpio_is_valid(led->hw_strobe_gpio[fnode->id]))
-		gpio_set_value(led->hw_strobe_gpio[fnode->id], 1);
+		led->hw_strobe_gpio[fnode->id])
+		gpiod_set_raw_value(led->hw_strobe_gpio[fnode->id], 1);
 
 out:
 	spin_unlock_irqrestore(&led->lock, flags);
@@ -486,8 +485,8 @@ static int qti_flash_led_disable(struct flash_node_data *fnode)
 
 	spin_lock_irqsave(&led->lock, flags);
 	if ((fnode->strobe_sel == HW_STROBE) &&
-		gpio_is_valid(led->hw_strobe_gpio[fnode->id]))
-		gpio_set_value(led->hw_strobe_gpio[fnode->id], 0);
+		led->hw_strobe_gpio[fnode->id])
+		gpiod_set_raw_value(led->hw_strobe_gpio[fnode->id], 0);
 
 	rc = qti_flash_led_masked_write(led,
 		FLASH_LED_ITARGET(fnode->id), FLASH_LED_ITARGET_MASK, 0);
@@ -1719,37 +1718,27 @@ static int qti_flash_led_register_device(struct qti_flash_led *led,
 	led->base = val;
 
 	led->hw_strobe_gpio = devm_kcalloc(&led->pdev->dev,
-			led->max_channels, sizeof(u32), GFP_KERNEL);
+			led->max_channels, sizeof(*led->hw_strobe_gpio), GFP_KERNEL);
 	if (!led->hw_strobe_gpio)
 		return -ENOMEM;
 
 	for (i = 0; i < led->max_channels; i++) {
+		struct gpio_desc *gpio;
 
-		led->hw_strobe_gpio[i] = -EINVAL;
-
-		rc = of_get_named_gpio(node, "hw-strobe-gpios", i);
-		if (rc < 0) {
-			pr_debug("Failed to get hw strobe gpio, rc = %d\n", rc);
-			continue;
-		}
-
-		if (!gpio_is_valid(rc)) {
-			pr_err("Error, Invalid gpio specified\n");
-			return -EINVAL;
-		}
-		led->hw_strobe_gpio[i] = rc;
-
-		scnprintf(buffer, sizeof(buffer), "hw_strobe_gpio%d", i);
-		rc = devm_gpio_request_one(&led->pdev->dev,
-				led->hw_strobe_gpio[i], GPIOF_OUT_INIT_LOW,
-				buffer);
-		if (rc < 0) {
+		gpio = devm_gpiod_get_index_optional(&led->pdev->dev,
+				"hw-strobe", i, GPIOD_ASIS);
+		if (IS_ERR(gpio)) {
+			rc = PTR_ERR(gpio);
 			pr_err("Failed to acquire gpio rc = %d\n", rc);
 			return rc;
 		}
+		if (!gpio)
+			continue;
 
-		gpio_direction_output(led->hw_strobe_gpio[i], 0);
-
+		scnprintf(buffer, sizeof(buffer), "hw_strobe_gpio%d", i);
+		gpiod_set_consumer_name(gpio, buffer);
+		gpiod_direction_output_raw(gpio, 0);
+		led->hw_strobe_gpio[i] = gpio;
 	}
 
 	led->secure_vm = of_property_read_bool(node, "qcom,secure-vm");
