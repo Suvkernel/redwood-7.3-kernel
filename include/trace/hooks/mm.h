@@ -119,6 +119,13 @@ struct shmem_inode_info;
 DECLARE_RESTRICTED_HOOK(android_rvh_shmem_get_folio,
 	TP_PROTO(struct shmem_inode_info *info, struct folio **folio, int order),
 	TP_ARGS(info, folio, order), 3);
+struct kmem_cache;
+DECLARE_HOOK(android_vh_slab_alloc_node,
+	TP_PROTO(void *object, unsigned long addr, struct kmem_cache *s),
+	TP_ARGS(object, addr, s));
+DECLARE_HOOK(android_vh_slab_free,
+	TP_PROTO(unsigned long addr, struct kmem_cache *s),
+	TP_ARGS(addr, s));
 #endif /* _TRACE_HOOK_MM_H */
 /* This part must be outside protection */
 #include <trace/define_trace.h>

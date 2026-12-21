@@ -5,6 +5,7 @@
 #include <linux/module.h>
 #include <linux/tboot.h>
 #include <asm/cpuid/api.h>
+#include <asm/e820/api.h>
 #include <asm/kvm_pkvm.h>
 #include <asm/msr.h>
 #include <asm/virt.h>
@@ -29,6 +30,31 @@ static int __init early_pkvm_relax_cpu_bugs_parse_cmdline(char *buf)
 }
 early_param("kvm-intel.pkvm_relax_cpu_bugs", early_pkvm_relax_cpu_bugs_parse_cmdline);
 
+static int __init early_pvmfw_parse_cmdline(char *buf)
+{
+	u64 start, size;
+	char *p;
+
+	size = memparse(buf, &p);
+	if (p == buf || *p != '@')
+		return -EINVAL;
+
+	buf = p + 1;
+	start = memparse(buf, &p);
+	if (p == buf)
+		return -EINVAL;
+
+	/* clflush_cache_range() takes size as int */
+	if (size > UINT_MAX)
+		return -EINVAL;
+
+	pvmfw_present = true;
+	pvmfw_base = start;
+	pvmfw_size = size;
+	return 0;
+}
+early_param("pvmfw", early_pvmfw_parse_cmdline);
+
 static DEFINE_PER_CPU(struct pkvm_pcpu *, pkvm_pcpu);
 static DEFINE_PER_CPU(struct kvm_vcpu *, host_vcpu);
 static DEFINE_PER_CPU(struct vmcs *, pkvm_vmxarea);
@@ -46,6 +72,14 @@ static unsigned int intercept_w_msrs[] = {
 	MSR_CORE_PERF_GLOBAL_CTRL,
 	MSR_IA32_APICBASE,
 	X2APIC_MSR(APIC_ID),
+	/* User-return MSRs (except MSR_EFER which is isolated via VMCS): */
+	MSR_SYSCALL_MASK,
+	MSR_LSTAR,
+	MSR_CSTAR,
+	MSR_TSC_AUX,
+	MSR_STAR,
+	MSR_IA32_TSX_CTRL,
+	MSR_IA32_XSS,
 };
 
 unsigned long __init pkvm_vmx_reserve_pages(void)
@@ -92,6 +126,12 @@ static __init void pkvm_setup_syms(void)
 	pkvm_sym(fpu_user_cfg) = fpu_user_cfg;
 	if (static_branch_unlikely(&__fpu_state_size_dynamic))
 		static_branch_enable(&pkvm_sym(__fpu_state_size_dynamic));
+
+	/* Respect below host KVM's module parameters */
+	pkvm_sym(enable_apicv) = enable_apicv;
+	pkvm_sym(enable_ipiv) = enable_ipiv;
+	pkvm_sym(enable_vpid) = enable_vpid;
+	pkvm_sym(enable_cet) = enable_cet;
 }
 
 static __init int pkvm_setup_host_vmcs_config(void)
@@ -228,6 +268,7 @@ static __init int pkvm_setup_host_vm(struct pkvm_hyp *pkvm)
 		return -ENOMEM;
 	}
 
+	kvmx->kvm.arch.pkvm.handle = PKVM_HOST_VM_HANDLE;
 	/*
 	 * Only a few fields in the kvm structure will be used, e.g.,
 	 * hlt_in_guest for exception injection code to clear hlt state.
@@ -246,7 +287,7 @@ static __init int pkvm_setup_host_vm(struct pkvm_hyp *pkvm)
 
 static struct vmcs *pkvm_alloc_vmcs(void)
 {
-	struct vmcs *vmcs = pkvm_sym(pkvm_early_alloc_page)();
+	struct vmcs *vmcs = pkvm_sym(pkvm_early_alloc_page)(NULL);
 
 	if (!vmcs)
 		return NULL;
@@ -368,7 +409,7 @@ static __init int pkvm_setup_host_vcpu(struct kvm *kvm, int cpu)
 		return -ENOMEM;
 	}
 
-	vmx->vmcs01.msr_bitmap = pkvm_sym(pkvm_early_alloc_page)();
+	vmx->vmcs01.msr_bitmap = pkvm_sym(pkvm_early_alloc_page)(NULL);
 	if (!vmx->vmcs01.msr_bitmap) {
 		pr_err("no msr_bitmap page for CPU%d\n", cpu);
 		return -ENOMEM;
@@ -1262,13 +1303,69 @@ static __init int pkvm_hyp_init(void)
 	return ret ? ret : init_ret;
 }
 
+static int __init pkvm_firmware_rmem_init(void)
+{
+	phys_addr_t start, end, size;
+
+	if (!pvmfw_present)
+		return 0;
+
+	start = pvmfw_base;
+	end = pvmfw_base + pvmfw_size - 1;
+	size = pvmfw_size;
+
+	if (!e820__mapped_all(start, end, E820_TYPE_RESERVED)) {
+		pr_err("pvmfw memory [0x%llx-0x%llx] is not reserved in e820\n",
+		       start, end);
+		pvmfw_present = false;
+		return -EINVAL;
+	}
+
+	if (!PAGE_ALIGNED(start) || !PAGE_ALIGNED(size)) {
+		pr_err("pvmfw memory [0x%llx-0x%llx] is not page-aligned\n",
+		       start, end);
+		pvmfw_present = false;
+		return -EINVAL;
+	}
+
+	pkvm_sym(pvmfw_present) = true;
+	pkvm_sym(pvmfw_base) = start;
+	pkvm_sym(pvmfw_size) = size;
+	return 0;
+}
+
+static int __init pkvm_firmware_rmem_clear(void)
+{
+	void *addr;
+	phys_addr_t size;
+
+	if (!pvmfw_present)
+		return 0;
+
+	size = pvmfw_size;
+	addr = memremap(pvmfw_base, size, MEMREMAP_WB);
+	if (!addr)
+		return -EINVAL;
+
+	memset(addr, 0, size);
+	clflush_cache_range(addr, size);
+	memunmap(addr);
+
+	pr_info("Cleared pvmfw memory\n");
+	return 0;
+}
+
 int __init vmx_pkvm_init(void)
 {
 	int ret = -ENOMEM, cpu;
 	struct pkvm_hyp *pkvm;
 
-	if (!enable_pkvm)
+	pkvm_firmware_rmem_init();
+
+	if (!enable_pkvm) {
+		pkvm_firmware_rmem_clear();
 		return 0;
+	}
 
 	if (tboot_enabled()) {
 		ret = -EOPNOTSUPP;
@@ -1359,6 +1456,7 @@ int __init vmx_pkvm_init(void)
 	pr_info("Hypervisor is up and running!\n");
 	return 0;
 out:
+	pkvm_firmware_rmem_clear();
 	/*
 	 * As the reserved memory at the pkvm_mem_base will not be
 	 * released back to the host, no need to de-initialize or
