@@ -14,6 +14,7 @@
 #include <linux/iommu.h>
 #include <linux/init.h>
 #include <linux/interrupt.h>
+#include <linux/workqueue.h>
 #include <linux/ipc_logging.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
@@ -635,7 +636,7 @@ struct gpii {
 	rwlock_t pm_lock;
 	struct gpi_ring *ev_ring;
 	dma_addr_t event_dma_addr;
-	struct tasklet_struct ev_task; /* event processing tasklet */
+	struct work_struct ev_work; /* event processing BH work */
 	struct completion cmd_completion;
 	enum gpi_cmd gpi_cmd;
 	u32 cntxt_type_irq_msk;
@@ -2021,9 +2022,9 @@ static void gpi_process_ieob(struct gpii *gpii)
 
 	/* process events based on priority */
 	if (likely(gpii->ev_priority >= EV_PRIORITY_TASKLET)) {
-		GPII_VERB(gpii, GPI_DBG_COMMON, "scheduling tasklet\n");
+		GPII_VERB(gpii, GPI_DBG_COMMON, "scheduling BH work\n");
 		gpi_config_interrupts(gpii, MASK_IEOB_SETTINGS, 0);
-		tasklet_schedule(&gpii->ev_task);
+		queue_work(system_bh_wq, &gpii->ev_work);
 	} else {
 		GPII_VERB(gpii, GPI_DBG_COMMON, "processing events from isr\n");
 		gpi_process_events(gpii);
@@ -2854,10 +2855,10 @@ error_irq:
 				      (type << 8) | chid);
 }
 
-/* processing events using tasklet */
-static void gpi_ev_tasklet(unsigned long data)
+/* processing events using BH work */
+static void gpi_ev_work(struct work_struct *work)
 {
-	struct gpii *gpii = (struct gpii *)data;
+	struct gpii *gpii = from_work(gpii, work, ev_work);
 
 	GPII_VERB(gpii, GPI_DBG_COMMON, "enter\n");
 
@@ -3930,7 +3931,7 @@ static int gpi_deep_sleep_exit_config(struct dma_chan *chan)
 
 	/* Re-apply CPU affinity for the GPII IRQ if it was previously configured */
 	if (!cpumask_empty(&gpii->cpu_affinity_mask)) {
-		ret = irq_set_affinity_hint(gpii->irq, &gpii->cpu_affinity_mask);
+		ret = irq_set_affinity_and_hint(gpii->irq, &gpii->cpu_affinity_mask);
 		if (ret)
 			GPII_CRITIC(gpii, GPI_DBG_COMMON,
 				    "CPU affinity re-apply failed after deep sleep irq:%d ret:%d\n",
@@ -4075,7 +4076,7 @@ static int gpi_config(struct dma_chan *chan,
 		break;
 	case MSM_GPI_SET_CPU_AFFINITY:
 		if (!cpumask_empty(&gpi_ctrl->cpu_affinity.cpu_mask)) {
-			ret = irq_set_affinity_hint(gpii->irq, &gpi_ctrl->cpu_affinity.cpu_mask);
+			ret = irq_set_affinity_and_hint(gpii->irq, &gpi_ctrl->cpu_affinity.cpu_mask);
 			if (ret) {
 				GPII_CRITIC(gpii, GPI_DBG_COMMON,
 					    "CPU affinity set failed irq:%d ret:%d\n",
@@ -4173,7 +4174,7 @@ static void gpi_free_chan_resources(struct dma_chan *chan)
 	write_unlock_irq(&gpii->pm_lock);
 
 	/* wait for threads to complete out */
-	tasklet_kill(&gpii->ev_task);
+	cancel_work_sync(&gpii->ev_work);
 
 	/* send command to de allocate event ring */
 	if (cur_state == ACTIVE_STATE)
@@ -4716,8 +4717,7 @@ static int gpi_probe(struct platform_device *pdev)
 		}
 		mutex_init(&gpii->ctrl_lock);
 		rwlock_init(&gpii->pm_lock);
-		tasklet_init(&gpii->ev_task, gpi_ev_tasklet,
-			     (unsigned long)gpii);
+		INIT_WORK(&gpii->ev_work, gpi_ev_work);
 		init_completion(&gpii->cmd_completion);
 		gpii->gpii_id = i;
 		gpii->regs = gpi_dev->ee_base;
