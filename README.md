@@ -52,6 +52,7 @@ Android
 Scheduling
 - WALT disabled: EAS with schedutil, the CASS module and the TEO cpuidle governor
 - PELT with a 16 ms half-life, separate schedutil up and down rate limits, and the iowait boost off by default
+- BORE 7.0.4 by Masahito Suzuki, from build 70: short interactive tasks run ahead of long running ones. `kernel.sched_bore` controls it at runtime
 
 HyperOS
 - `mi_disp`, `millet`, `metis`, `migt` and `low_lat_mem` are shipped separately and installed only on HyperOS
