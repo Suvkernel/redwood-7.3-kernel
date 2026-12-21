@@ -24,7 +24,7 @@
 #include <linux/delay.h>
 #include <linux/of.h>
 #include <linux/of_platform.h>
-#include <linux/of_gpio.h>
+#include <linux/gpio/consumer.h>
 #include <linux/of_address.h>
 #include <linux/list.h>
 #include <linux/uaccess.h>
@@ -667,8 +667,7 @@ struct dwc3_msm {
 	int			refcnt_dp_usb;
 	enum dp_lane		dp_state;
 
-	int			orientation_gpio;
-	bool			has_orientation_gpio;
+	struct gpio_desc	*orientation_gpio;
 
 	bool			wcd_usbss;
 	bool			dynamic_disable;
@@ -3926,28 +3925,16 @@ static void dwc3_set_phy_speed_flags(struct dwc3_msm *mdwc)
 static void dwc3_msm_orientation_gpio_init(struct dwc3_msm *mdwc)
 {
 	struct device *dev = mdwc->dev;
-	int rc;
 
-	mdwc->orientation_gpio = of_get_named_gpio(dev->of_node, "gpios", 0);
-
-	/*
-	 * If the GPIO is not defined or invalid, simply disable the
-	 * orientation feature – this is not an error condition.
-	 */
-	if (!gpio_is_valid(mdwc->orientation_gpio)) {
-		dev_dbg(dev, "Orientation GPIO not defined, feature disabled\n");
+	/* Without the GPIO the feature is disabled; that is not an error */
+	mdwc->orientation_gpio = devm_gpiod_get_optional(dev, NULL, GPIOD_IN);
+	if (IS_ERR(mdwc->orientation_gpio)) {
+		dev_err(dev, "failed to request orientation GPIO ret=%ld\n",
+			PTR_ERR(mdwc->orientation_gpio));
+		mdwc->orientation_gpio = NULL;
 		return;
 	}
-
-	rc = devm_gpio_request_one(dev, mdwc->orientation_gpio,
-				   GPIOF_IN, "dwc3-msm-orientation");
-	if (rc < 0) {
-		dev_err(dev, "failed to request orientation GPIO ret=%d\n", rc);
-		mdwc->orientation_gpio = -EINVAL;
-		return;
-	}
-
-	mdwc->has_orientation_gpio = true;
+	gpiod_set_consumer_name(mdwc->orientation_gpio, "dwc3-msm-orientation");
 }
 
 static void dwc3_set_ssphy_orientation_flag(struct dwc3_msm *mdwc)
@@ -3961,8 +3948,8 @@ static void dwc3_set_ssphy_orientation_flag(struct dwc3_msm *mdwc)
 
 	if (mdwc->orientation_override) {
 		orientation = mdwc->orientation_override;
-	} else if (mdwc->has_orientation_gpio) {
-		ret = gpio_get_value(mdwc->orientation_gpio);
+	} else if (mdwc->orientation_gpio) {
+		ret = gpiod_get_raw_value(mdwc->orientation_gpio);
 		orientation = ret ? PHY_LANE_B : PHY_LANE_A;
 	} else {
 		if (mdwc->extcon && mdwc->vbus_active && !mdwc->in_restart) {
