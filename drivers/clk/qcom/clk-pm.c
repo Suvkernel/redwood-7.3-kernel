@@ -69,8 +69,8 @@ static const struct dev_pm_ops clock_pm_ops = {
 static const struct dev_pm_ops clock_pm_rt_ops = {
 	.restore = clock_pm_restore_early,
 	.resume = clock_pm_resume_early,
-	SET_RUNTIME_PM_OPS(qcom_cc_runtime_suspend, qcom_cc_runtime_resume, NULL)
-	SET_LATE_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
+	RUNTIME_PM_OPS(qcom_cc_runtime_suspend, qcom_cc_runtime_resume, NULL)
+	LATE_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
 				     pm_runtime_force_resume)
 };
 

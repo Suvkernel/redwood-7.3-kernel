@@ -922,7 +922,7 @@ static const struct of_device_id msm_eud_dt_match[] = {
 MODULE_DEVICE_TABLE(of, msm_eud_dt_match);
 
 static const struct dev_pm_ops msm_eud_dev_pm_ops = {
-	SET_NOIRQ_SYSTEM_SLEEP_PM_OPS(msm_eud_suspend, msm_eud_resume)
+	NOIRQ_SYSTEM_SLEEP_PM_OPS(msm_eud_suspend, msm_eud_resume)
 };
 
 static struct platform_driver msm_eud_driver = {
@@ -930,7 +930,7 @@ static struct platform_driver msm_eud_driver = {
 	.remove		= msm_eud_remove,
 	.driver		= {
 		.name		= "msm-eud",
-		.pm = &msm_eud_dev_pm_ops,
+		.pm = pm_ptr(&msm_eud_dev_pm_ops),
 		.of_match_table = msm_eud_dt_match,
 	},
 };

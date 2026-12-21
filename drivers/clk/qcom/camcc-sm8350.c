@@ -3049,8 +3049,8 @@ static void cam_cc_sm8350_sync_state(struct device *dev)
 }
 
 static const struct dev_pm_ops cam_cc_sm8350_pm_ops = {
-	SET_RUNTIME_PM_OPS(qcom_cc_runtime_suspend, qcom_cc_runtime_resume, NULL)
-	SET_LATE_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
+	RUNTIME_PM_OPS(qcom_cc_runtime_suspend, qcom_cc_runtime_resume, NULL)
+	LATE_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
 				     pm_runtime_force_resume)
 };
 
@@ -3060,7 +3060,7 @@ static struct platform_driver cam_cc_sm8350_driver = {
 		.name = "sm8350-cam_cc",
 		.of_match_table = cam_cc_sm8350_match_table,
 		.sync_state = cam_cc_sm8350_sync_state,
-		.pm = &cam_cc_sm8350_pm_ops,
+		.pm = pm_ptr(&cam_cc_sm8350_pm_ops),
 	},
 };
 

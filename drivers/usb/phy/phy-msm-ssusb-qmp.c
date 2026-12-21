@@ -1524,7 +1524,7 @@ static int msm_ssphy_qmp_runtime_resume(struct device *dev)
 }
 
 static const struct dev_pm_ops msm_ssphy_qmp_dev_pm_ops = {
-	SET_RUNTIME_PM_OPS(msm_ssphy_qmp_runtime_suspend, msm_ssphy_qmp_runtime_resume, NULL)
+	RUNTIME_PM_OPS(msm_ssphy_qmp_runtime_suspend, msm_ssphy_qmp_runtime_resume, NULL)
 };
 
 static struct platform_driver msm_ssphy_qmp_driver = {
@@ -1532,7 +1532,7 @@ static struct platform_driver msm_ssphy_qmp_driver = {
 	.remove		= msm_ssphy_qmp_remove,
 	.driver = {
 		.name	= "msm-usb-ssphy-qmp",
-		.pm	= &msm_ssphy_qmp_dev_pm_ops,
+		.pm	= pm_ptr(&msm_ssphy_qmp_dev_pm_ops),
 		.of_match_table = of_match_ptr(msm_usb_id_table),
 	},
 };

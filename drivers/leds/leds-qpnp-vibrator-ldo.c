@@ -325,7 +325,7 @@ static int qpnp_vibrator_ldo_suspend(struct device *dev)
 
 	return 0;
 }
-static SIMPLE_DEV_PM_OPS(qpnp_vibrator_ldo_pm_ops, qpnp_vibrator_ldo_suspend,
+static DEFINE_SIMPLE_DEV_PM_OPS(qpnp_vibrator_ldo_pm_ops, qpnp_vibrator_ldo_suspend,
 			NULL);
 
 static int qpnp_vibrator_ldo_probe(struct platform_device *pdev)
@@ -421,7 +421,7 @@ static struct platform_driver qpnp_vibrator_ldo_driver = {
 	.driver	= {
 		.name		= "qcom,qpnp-vibrator-ldo",
 		.of_match_table	= vibrator_ldo_match_table,
-		.pm		= &qpnp_vibrator_ldo_pm_ops,
+		.pm		= pm_ptr(&qpnp_vibrator_ldo_pm_ops),
 	},
 	.probe	= qpnp_vibrator_ldo_probe,
 	.remove	= qpnp_vibrator_ldo_remove,

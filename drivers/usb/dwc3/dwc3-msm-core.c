@@ -8338,7 +8338,6 @@ ret:
 	return;
 }
 
-#ifdef CONFIG_PM_SLEEP
 static int dwc3_msm_pm_suspend(struct device *dev)
 {
 	int ret = 0;
@@ -8560,9 +8559,7 @@ static void dwc3_core_complete(struct device *dev)
 		queue_work(mdwc->dwc3_wq, &mdwc->resume_work);
 	}
 }
-#endif
 
-#ifdef CONFIG_PM
 static int dwc3_msm_runtime_idle(struct device *dev)
 {
 	struct dwc3_msm *mdwc = dev_get_drvdata(dev);
@@ -8632,11 +8629,10 @@ static int dwc3_msm_runtime_resume(struct device *dev)
 
 	return dwc3_msm_resume(mdwc);
 }
-#endif
 
 static const struct dev_pm_ops dwc3_msm_dev_pm_ops = {
-	SET_SYSTEM_SLEEP_PM_OPS(dwc3_msm_pm_suspend, dwc3_msm_pm_resume)
-	SET_RUNTIME_PM_OPS(dwc3_msm_runtime_suspend, dwc3_msm_runtime_resume,
+	SYSTEM_SLEEP_PM_OPS(dwc3_msm_pm_suspend, dwc3_msm_pm_resume)
+	RUNTIME_PM_OPS(dwc3_msm_runtime_suspend, dwc3_msm_runtime_resume,
 				dwc3_msm_runtime_idle)
 };
 
@@ -8657,7 +8653,7 @@ static struct platform_driver dwc3_msm_driver = {
 	.shutdown	= dwc3_msm_shutdown,
 	.driver		= {
 		.name	= "msm-dwc3",
-		.pm	= &dwc3_msm_dev_pm_ops,
+		.pm	= pm_ptr(&dwc3_msm_dev_pm_ops),
 		.of_match_table	= of_dwc3_matach,
 		.dev_groups =	dwc3_msm_groups,
 	},

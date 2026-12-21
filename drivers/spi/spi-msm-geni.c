@@ -3573,7 +3573,6 @@ static void spi_geni_remove(struct platform_device *pdev)
 	device_remove_file(&pdev->dev, &dev_attr_spi_max_dump_size);
 }
 
-#if IS_ENABLED(CONFIG_PM)
 static int spi_geni_gpi_pause_resume(struct spi_geni_master *geni_mas, bool is_suspend)
 {
 	int tx_ret = 0;
@@ -3907,32 +3906,11 @@ static int spi_geni_suspend(struct device *dev)
 
 	return ret;
 }
-#else
-static int spi_geni_runtime_suspend(struct device *dev)
-{
-	return 0;
-}
-
-static int spi_geni_runtime_resume(struct device *dev)
-{
-	return 0;
-}
-
-static int spi_geni_resume(struct device *dev)
-{
-	return 0;
-}
-
-static int spi_geni_suspend(struct device *dev)
-{
-	return 0;
-}
-#endif
 
 static const struct dev_pm_ops spi_geni_pm_ops = {
-	SET_RUNTIME_PM_OPS(spi_geni_runtime_suspend,
+	RUNTIME_PM_OPS(spi_geni_runtime_suspend,
 					spi_geni_runtime_resume, NULL)
-	SET_SYSTEM_SLEEP_PM_OPS(spi_geni_suspend, spi_geni_resume)
+	SYSTEM_SLEEP_PM_OPS(spi_geni_suspend, spi_geni_resume)
 };
 
 static const struct of_device_id spi_geni_dt_match[] = {
@@ -3947,7 +3925,7 @@ static struct platform_driver spi_geni_driver = {
 	.remove = spi_geni_remove,
 	.driver = {
 		.name = "spi_geni",
-		.pm = &spi_geni_pm_ops,
+		.pm = pm_ptr(&spi_geni_pm_ops),
 		.of_match_table = spi_geni_dt_match,
 	},
 };
