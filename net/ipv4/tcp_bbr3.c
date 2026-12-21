@@ -169,7 +169,7 @@ struct bbr {
 		ecn_in_round:1,	       /* ECN marked in this round trip? */
 		ack_phase:3,	       /* bbr_ack_phase: meaning of ACKs */
 		loss_events_in_round:4,/* losses in STARTUP round */
-		initialized:1;	       /* has bbr_init() been called? */
+		initialized:1;	       /* has bbr3_init() been called? */
 	u32	alpha_last_delivered;	 /* tp->delivered    at alpha update */
 	u32	alpha_last_delivered_ce; /* tp->delivered_ce at alpha update */
 
@@ -507,12 +507,12 @@ static u32 bbr_tso_segs_generic(struct sock *sk, unsigned int mss_now,
 }
 
 /* Custom tcp_tso_autosize() for BBR, used at transmit time to cap skb size. */
-__bpf_kfunc static u32 bbr_tso_segs(struct sock *sk, unsigned int mss_now)
+__bpf_kfunc static u32 bbr3_tso_segs(struct sock *sk, unsigned int mss_now)
 {
 	return bbr_tso_segs_generic(sk, mss_now, sk->sk_gso_max_size);
 }
 
-/* Like bbr_tso_segs(), using mss_cache, ignoring driver's sk_gso_max_size. */
+/* Like bbr3_tso_segs(), using mss_cache, ignoring driver's sk_gso_max_size. */
 static u32 bbr_tso_segs_goal(struct sock *sk)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
@@ -532,7 +532,7 @@ static void bbr_save_cwnd(struct sock *sk)
 		bbr->prior_cwnd = max(bbr->prior_cwnd, tcp_snd_cwnd(tp));
 }
 
-__bpf_kfunc static void bbr_cwnd_event(struct sock *sk, enum tcp_ca_event event)
+__bpf_kfunc static void bbr3_cwnd_event(struct sock *sk, enum tcp_ca_event event)
 {
 	struct bbr *bbr = inet_csk_ca(sk);
 
@@ -549,7 +549,7 @@ __bpf_kfunc static void bbr_cwnd_event(struct sock *sk, enum tcp_ca_event event)
 	}
 }
 
-__bpf_kfunc static void bbr_cwnd_event_tx_start(struct sock *sk)
+__bpf_kfunc static void bbr3_cwnd_event_tx_start(struct sock *sk)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
 	struct bbr *bbr = inet_csk_ca(sk);
@@ -979,7 +979,7 @@ static void bbr_update_gains(struct sock *sk)
 	}
 }
 
-__bpf_kfunc static u32 bbr_sndbuf_expand(struct sock *sk)
+__bpf_kfunc static u32 bbr3_sndbuf_expand(struct sock *sk)
 {
 	/* Provision 3 * cwnd since BBR may slow-start even during recovery. */
 	return 3;
@@ -2041,7 +2041,7 @@ static bool bbr_run_fast_path(struct sock *sk, bool *update_model,
 	return false;
 }
 
-__bpf_kfunc static void bbr_main(struct sock *sk, u32 ack, int flag,
+__bpf_kfunc static void bbr3_main(struct sock *sk, u32 ack, int flag,
 				 const struct rate_sample *rs)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
@@ -2083,7 +2083,7 @@ out:
 	bbr->ecn_in_cycle  |= rs->delivered_ce > 0;
 }
 
-__bpf_kfunc static void bbr_init(struct sock *sk)
+__bpf_kfunc static void bbr3_init(struct sock *sk)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
 	struct bbr *bbr = inet_csk_ca(sk);
@@ -2181,7 +2181,7 @@ static void bbr_note_loss(struct sock *sk)
 }
 
 /* Core TCP stack informs us that the given skb was just marked lost. */
-__bpf_kfunc static void bbr_skb_marked_lost(struct sock *sk,
+__bpf_kfunc static void bbr3_skb_marked_lost(struct sock *sk,
 					    const struct sk_buff *skb)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
@@ -2230,7 +2230,7 @@ static void bbr_run_loss_probe_recovery(struct sock *sk)
 }
 
 /* Revert short-term model if current loss recovery event was spurious. */
-__bpf_kfunc static u32 bbr_undo_cwnd(struct sock *sk)
+__bpf_kfunc static u32 bbr3_undo_cwnd(struct sock *sk)
 {
 	struct bbr *bbr = inet_csk_ca(sk);
 
@@ -2246,7 +2246,7 @@ __bpf_kfunc static u32 bbr_undo_cwnd(struct sock *sk)
 }
 
 /* Entering loss recovery, so save state for when we undo recovery. */
-__bpf_kfunc static u32 bbr_ssthresh(struct sock *sk)
+__bpf_kfunc static u32 bbr3_ssthresh(struct sock *sk)
 {
 	struct bbr *bbr = inet_csk_ca(sk);
 
@@ -2320,7 +2320,7 @@ static size_t bbr_get_info(struct sock *sk, u32 ext, int *attr,
 	return 0;
 }
 
-__bpf_kfunc static void bbr_set_state(struct sock *sk, u8 new_state)
+__bpf_kfunc static void bbr3_set_state(struct sock *sk, u8 new_state)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
 	struct bbr *bbr = inet_csk_ca(sk);
@@ -2352,35 +2352,35 @@ static struct tcp_congestion_ops tcp_bbr_cong_ops __read_mostly = {
 	.flags		= TCP_CONG_NON_RESTRICTED | TCP_CONG_WANTS_CE_EVENTS,
 	.name		= "bbr3",
 	.owner		= THIS_MODULE,
-	.init		= bbr_init,
-	.cong_control	= bbr_main,
-	.sndbuf_expand	= bbr_sndbuf_expand,
-	.skb_marked_lost = bbr_skb_marked_lost,
-	.undo_cwnd	= bbr_undo_cwnd,
-	.cwnd_event	= bbr_cwnd_event,
-	.cwnd_event_tx_start	= bbr_cwnd_event_tx_start,
-	.ssthresh	= bbr_ssthresh,
-	.tso_segs	= bbr_tso_segs,
+	.init		= bbr3_init,
+	.cong_control	= bbr3_main,
+	.sndbuf_expand	= bbr3_sndbuf_expand,
+	.skb_marked_lost = bbr3_skb_marked_lost,
+	.undo_cwnd	= bbr3_undo_cwnd,
+	.cwnd_event	= bbr3_cwnd_event,
+	.cwnd_event_tx_start	= bbr3_cwnd_event_tx_start,
+	.ssthresh	= bbr3_ssthresh,
+	.tso_segs	= bbr3_tso_segs,
 	.get_info	= bbr_get_info,
-	.set_state	= bbr_set_state,
+	.set_state	= bbr3_set_state,
 };
 
-BTF_KFUNCS_START(tcp_bbr_check_kfunc_ids)
-BTF_ID_FLAGS(func, bbr_init)
-BTF_ID_FLAGS(func, bbr_main)
-BTF_ID_FLAGS(func, bbr_sndbuf_expand)
-BTF_ID_FLAGS(func, bbr_skb_marked_lost)
-BTF_ID_FLAGS(func, bbr_undo_cwnd)
-BTF_ID_FLAGS(func, bbr_cwnd_event)
-BTF_ID_FLAGS(func, bbr_cwnd_event_tx_start)
-BTF_ID_FLAGS(func, bbr_ssthresh)
-BTF_ID_FLAGS(func, bbr_tso_segs)
-BTF_ID_FLAGS(func, bbr_set_state)
-BTF_KFUNCS_END(tcp_bbr_check_kfunc_ids)
+BTF_KFUNCS_START(tcp_bbr3_check_kfunc_ids)
+BTF_ID_FLAGS(func, bbr3_init)
+BTF_ID_FLAGS(func, bbr3_main)
+BTF_ID_FLAGS(func, bbr3_sndbuf_expand)
+BTF_ID_FLAGS(func, bbr3_skb_marked_lost)
+BTF_ID_FLAGS(func, bbr3_undo_cwnd)
+BTF_ID_FLAGS(func, bbr3_cwnd_event)
+BTF_ID_FLAGS(func, bbr3_cwnd_event_tx_start)
+BTF_ID_FLAGS(func, bbr3_ssthresh)
+BTF_ID_FLAGS(func, bbr3_tso_segs)
+BTF_ID_FLAGS(func, bbr3_set_state)
+BTF_KFUNCS_END(tcp_bbr3_check_kfunc_ids)
 
-static const struct btf_kfunc_id_set tcp_bbr_kfunc_set = {
+static const struct btf_kfunc_id_set tcp_bbr3_kfunc_set = {
 	.owner = THIS_MODULE,
-	.set   = &tcp_bbr_check_kfunc_ids,
+	.set   = &tcp_bbr3_check_kfunc_ids,
 };
 
 static int __init bbr_register(void)
@@ -2389,7 +2389,7 @@ static int __init bbr_register(void)
 
 	BUILD_BUG_ON(sizeof(struct bbr) > ICSK_CA_PRIV_SIZE);
 
-	ret = register_btf_kfunc_id_set(BPF_PROG_TYPE_STRUCT_OPS, &tcp_bbr_kfunc_set);
+	ret = register_btf_kfunc_id_set(BPF_PROG_TYPE_STRUCT_OPS, &tcp_bbr3_kfunc_set);
 	if (ret < 0)
 		return ret;
 	return tcp_register_congestion_control(&tcp_bbr_cong_ops);
