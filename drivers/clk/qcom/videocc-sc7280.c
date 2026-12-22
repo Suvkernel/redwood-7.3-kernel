@@ -354,7 +354,7 @@ static int video_cc_sc7280_probe(struct platform_device *pdev)
 	if (ret)
 		return ret;
 
-	ret = pm_runtime_get_sync(&pdev->dev);
+	ret = pm_runtime_resume_and_get(&pdev->dev);
 	if (ret)
 		return ret;
 
@@ -369,12 +369,13 @@ static int video_cc_sc7280_probe(struct platform_device *pdev)
 	ret = qcom_cc_really_probe(&pdev->dev, &video_cc_sc7280_desc, regmap);
 	if (ret) {
 		dev_err(&pdev->dev, "Failed to register VIDEO CC clocks ret=%d\n", ret);
-		return ret;
+		goto err_put_rpm;
 	}
 
-	pm_runtime_put_sync(&pdev->dev);
-
 	dev_info(&pdev->dev, "Registered VIDEO CC clocks\n");
+
+err_put_rpm:
+	pm_runtime_put_sync(&pdev->dev);
 
 	return ret;
 }
