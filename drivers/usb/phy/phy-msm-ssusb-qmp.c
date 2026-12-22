@@ -393,16 +393,20 @@ static int msm_ssusb_qmp_ldo_enable(struct msm_ssphy_qmp *phy, int on)
 		goto disable_regulators;
 
 	/* Turn PHY GDSC ON via GenPD framework */
-	rc = pm_runtime_get_sync(phy->phy.dev);
+	rc = pm_runtime_resume_and_get(phy->phy.dev);
 	if (rc < 0) {
 		dev_err(phy->phy.dev,
-			"pm_runtime_get_sync failed with %d\n", rc);
-		goto put_gdsc;
+			"pm_runtime_resume_and_get failed with %d\n", rc);
+		phy->power_enabled = false;
+		return rc;
 	}
 
 	rc = msm_ssusb_qmp_gdsc(phy, true);
-	if (rc < 0)
+	if (rc < 0) {
+		pm_runtime_put_sync(phy->phy.dev);
+		phy->power_enabled = false;
 		return rc;
+	}
 
 	rc = regulator_set_load(phy->vdd, phy->vdd_max_uA);
 	if (rc < 0) {
@@ -915,10 +919,10 @@ static int msm_ssphy_qmp_set_suspend(struct usb_phy *uphy, int suspend)
 
 		if (!phy->fw_managed_pwr) {
 			/* Turn PHY GDSC ON via GenPD framework */
-			ret = pm_runtime_get_sync(phy->phy.dev);
+			ret = pm_runtime_resume_and_get(phy->phy.dev);
 			if (ret < 0) {
 				dev_err(phy->phy.dev,
-					"pm_runtime_get_sync failed with %d\n", ret);
+					"pm_runtime_resume_and_get failed with %d\n", ret);
 				return ret;
 			}
 		}
