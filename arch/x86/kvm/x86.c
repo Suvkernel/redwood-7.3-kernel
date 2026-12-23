@@ -9904,7 +9904,9 @@ void kvm_vcpu_reset(struct kvm_vcpu *vcpu, bool init_event)
 	 * in Real Mode or Unpaged Protected Mode, and micro-optimizing those
 	 * paths are not worth the risk of running with a stale MMU context.
 	 */
+#ifndef __PKVM_HYP__
 	kvm_mmu_reset_context(vcpu);
+#endif
 
 	/*
 	 * Intel's SDM states that all TLB entries are flushed on INIT.  AMD's

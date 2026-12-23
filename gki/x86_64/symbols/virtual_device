@@ -11,9 +11,11 @@
   bt_err
   bt_info
   bt_warn
+  BUG_func
   build_skb
   cancel_delayed_work_sync
   cancel_work_sync
+  cc_mkdec
   cec_s_phys_addr
   cec_unregister_adapter
   cfg80211_chandef_create
@@ -284,6 +286,8 @@
   _printk
   __pskb_pull_tail
   put_unused_fd
+  pv_mmio
+  pv_ops
   queue_delayed_work_on
   queue_work_on
   ___ratelimit
@@ -1089,6 +1093,7 @@
   _find_next_bit
   flow_keys_basic_dissector
   __folio_put
+  ipv6_find_hdr
   __napi_alloc_frag_align
   napi_alloc_skb
   napi_consume_skb
@@ -1143,6 +1148,7 @@
   virtqueue_reset
   virtqueue_resize
   virtqueue_unmap_single_attrs
+  __vlan_get_protocol_offset
   xdp_convert_zc_to_xdp_frame
   xdp_do_flush
   xdp_do_redirect
