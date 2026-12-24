@@ -17,6 +17,9 @@ BUILD_NUMBER=${BUILD_NUMBER:-1}
 # per-task data lives past the end of task_struct), which android18-7.3 does
 # not have yet. Off until that is ported: WALT=1 builds it anyway.
 WALT=${WALT:-0}
+# ROOT=1 builds KernelSU-Next in (vendor/redwood-ksu.config) and ships the
+# SUSFS module. The default kernel has no root.
+ROOT=${ROOT:-0}
 BUILD_USER=${BUILD_USER:-build-user}
 BUILD_HOST=${BUILD_HOST:-build-host}
 MODULES_REPO=${MODULES_REPO:-https://github.com/Suvkernel/redwood-7.3-modules}
@@ -164,8 +167,13 @@ need_kernel() {
 step_kernel() {
 	need_tools
 	mkdir -p "$OUT" "$LOGS"
-	log "Configuring: gki_defconfig + vendor/redwood.config"
-	kmake -s gki_defconfig vendor/redwood.config
+	local configs=(gki_defconfig vendor/redwood.config)
+	if ((ROOT)); then
+		configs+=(vendor/redwood-ksu.config)
+	fi
+	log "Configuring: ${configs[*]}"
+	kmake -s "${configs[@]}"
+	check_root_config
 	grep -q '^CONFIG_RUST=y' "$OUT/.config" ||
 		die "Kconfig turned CONFIG_RUST off (no ashmem, no Rust Binder). Check: make O=$OUT LLVM=1 rustavailable"
 	log "Building Image and in-tree modules with $JOBS jobs (log: $LOGS/kernel.log)"
@@ -317,6 +325,10 @@ step_dtbo() {
 # refuse it, so modpost only warns, and it never goes in the boot ramdisk.
 # Built from a copy so no build output lands in the source tree.
 step_susfs() {
+	if ! ((ROOT)); then
+		log "No root (ROOT=0): skipping the SUSFS module"
+		return 0
+	fi
 	need_tools
 	need_kernel
 	local s=$WORK/susfs-lkm
@@ -331,19 +343,37 @@ step_susfs() {
 	rm -rf "$s"
 }
 
+# The built kernel has to match ROOT, or the zip would ship a kernel with
+# root under a no-root name, or the other way round.
+check_root_config() {
+	if ((ROOT)); then
+		grep -q '^CONFIG_KSU=y' "$OUT/.config" ||
+			die "ROOT=1 but $OUT has no KernelSU: run ROOT=1 ./build.sh kernel"
+	else
+		! grep -q '^CONFIG_KSU=' "$OUT/.config" ||
+			die "$OUT has KernelSU but ROOT is 0: run ./build.sh kernel, or set ROOT=1"
+	fi
+}
+
 step_zip() {
 	need_kernel
 	[ -f "$DIST/modules/modules.load" ] || die "no modules in $DIST/modules, run: ./build.sh modules"
 	[ -f "$DIST/hyperos/modules.load" ] || die "no modules in $DIST/hyperos, run: ./build.sh modules"
 	[ -f "$DIST/dtbo.img" ] || die "no $DIST/dtbo.img, run: ./build.sh dtbo"
-	[ -f "$DIST/susfs_guard_lkm.ko" ] || die "no $DIST/susfs_guard_lkm.ko, run: ./build.sh susfs"
+	check_root_config
+	if ((ROOT)); then
+		[ -f "$DIST/susfs_guard_lkm.ko" ] || die "no $DIST/susfs_guard_lkm.ko, run: ROOT=1 ./build.sh susfs"
+	fi
 	[ -f "$TC/AnyKernel3/.fetched-$AK3_SHA" ] || die "AnyKernel3 missing, run: ./build.sh tools"
-	local krel kver suvver date z=$WORK/zip zipfile
+	local krel kver suvver date z=$WORK/zip zipfile root=noroot
+	if ((ROOT)); then
+		root=ksu
+	fi
 	krel=$(kmake -s kernelrelease)
 	kver=$(kmake -s kernelversion)
 	date=$(date +%Y%m%d-%H%M%S)
 	suvver=$(cat "$KERNEL/redwood/VERSION")
-	zipfile=$DIST/Suvkernel-$suvver-$kver-redwood-b$BUILD_NUMBER-$date.zip
+	zipfile=$DIST/Suvkernel-$suvver-$kver-redwood-b$BUILD_NUMBER-$root-$date.zip
 	log "Packing $zipfile"
 	cp "$OUT/arch/arm64/boot/Image" "$DIST/Image"
 	rm -rf "$z"
@@ -357,8 +387,10 @@ step_zip() {
 	cp "$DIST/Image" "$DIST/dtbo.img" "$z/"
 	cp -r "$DIST/modules" "$z/modules73"
 	cp -r "$DIST/hyperos" "$z/modules73-hyperos"
-	mkdir -p "$z/susfs"
-	cp "$DIST/susfs_guard_lkm.ko" "$KERNEL/redwood/susfs/suvkernel-susfs.sh" "$z/susfs/"
+	if ((ROOT)); then
+		mkdir -p "$z/susfs"
+		cp "$DIST/susfs_guard_lkm.ko" "$KERNEL/redwood/susfs/suvkernel-susfs.sh" "$z/susfs/"
+	fi
 	rm -f "$zipfile"
 	(cd "$z" && zip -qr9 "$zipfile" .)
 	rm -rf "$z"
