@@ -6,16 +6,16 @@ platform of the redwood 6.18 kernel onto Android Common Kernel 7.3.
 
 | | |
 |---|---|
-| Version | Suvkernel 4.9 Stable, Linux 7.3.6 (`7.3.6-android18-Suvkernel`), build #91 |
+| Version | Suvkernel 5.0 Stable, Linux 7.3.6 (`7.3.6-android18-Suvkernel`), build #93 |
 | Base | ACK `android18-7.3`, with `android18-7.3-lts` (Linux 7.3.6, up to eeb97cbfb69f) merged in, plus selected fixes from Linux 7.3.7 to 7.3.11 |
 | Platform | Qualcomm common kernel delta and soc-repo drivers, from 6.18 |
 | Layout | GKI: generic code built in, SoC and board drivers as modules |
-| Config | `gki_defconfig` + `vendor/redwood.config` |
-| Root | KernelSU-Next v3.4.2 built in, SUSFS v2.4.0 as a module |
+| Config | `gki_defconfig` + `vendor/redwood.config`, + `vendor/redwood-ksu.config` for root |
+| Root | Two builds: `noroot`, and `ksu` with KernelSU-Next v3.4.2 built in and SUSFS v2.4.0 as a module |
 | Toolchain | Android Clang 22.0.2 (r596125), Rust 1.88.0, bindgen 0.72.1 |
 | Tested on | PixelOS 17.2 (QPR2) |
 
-Build #91 is the current stable release of the 7.3 kernel. The 6.18 kernel
+Build #93 is the current stable release of the 7.3 kernel. The 6.18 kernel
 has been in use for longer and is still maintained:
 [redwood-6.18-kernel](https://github.com/Suvkernel/redwood-6.18-kernel).
 
@@ -26,7 +26,7 @@ has been in use for longer and is still maintained:
 | **redwood-7.3-kernel** (this one) | The kernel |
 | [redwood-7.3-modules](https://github.com/Suvkernel/redwood-7.3-modules) | Vendor and out-of-tree modules and their build scripts |
 | [redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees) | The SoC and redwood devicetrees (dtb and dtbo) and the port status |
-| [device_xiaomi_redwood-kernel-7.3](https://github.com/Suvkernel/device_xiaomi_redwood-kernel-7.3) | Prebuilt Image, modules, dtb and dtbo for ROM builds |
+| [device_xiaomi_redwood-kernel-7.3](https://github.com/Suvkernel/device_xiaomi_redwood-kernel-7.3) | Prebuilt Image, modules, dtb and dtbo for ROM builds: `main` is the `ksu` build, `noroot` the build without root |
 
 ## Changes on top of ACK
 
@@ -39,6 +39,7 @@ Platform
 - The Qualcomm USB audio offload service, adapted to 7.3, so calls work through USB-C headsets
 
 Root
+- Optional: the default build has none, `ROOT=1` builds the `ksu` variant
 - KernelSU-Next v3.4.2, built in
 - The su redirect reads the first syscall argument from `orig_x0`, as arm64 7.3 passes it (tiann/KernelSU#3983)
 - SUSFS v2.4.0 (`susfs_guard_lkm.ko`), loaded by ksud at post-fs-data, using the kernel's kallsyms tables
@@ -66,14 +67,15 @@ HyperOS
 
 ## Building
 
-`build.sh` builds the kernel, the vendor modules, `dtbo.img`, the SUSFS
-module and a flashable zip on any x86_64 Linux machine, with a pinned
+`build.sh` builds the kernel, the vendor modules, `dtbo.img` and a
+flashable zip on any x86_64 Linux machine, with a pinned
 toolchain it downloads itself.
 
 ```sh
 git clone --depth=1 https://github.com/Suvkernel/redwood-7.3-kernel
 cd redwood-7.3-kernel
-./build.sh
+./build.sh            # noroot
+ROOT=1 ./build.sh     # ksu: KernelSU-Next and SUSFS
 ```
 
 Output goes to `../redwood-73-build/dist`. See [BUILDING.md](BUILDING.md)
@@ -82,8 +84,9 @@ for requirements, steps and options.
 ## Installing
 
 Flash the zip from a rooted system on a ROM that uses the 6.18 or 7.3
-kernel, then reboot. It installs the kernel, `dtbo`, the modules and the
-SUSFS loader, and removes the 6.18 KernelSU LKM. User data is not
+kernel, then reboot. It installs the kernel, `dtbo`, the modules and, in
+the `ksu` build, the SUSFS loader, and removes the 6.18 KernelSU LKM. The
+`noroot` build has no root, so flash the next kernel from recovery. User data is not
 modified. To return to 6.18, flash a 6.18 Suvkernel zip the same way.
 
 ## Updating
