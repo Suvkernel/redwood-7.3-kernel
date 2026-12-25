@@ -11,7 +11,7 @@ platform of the redwood 6.18 kernel onto Android Common Kernel 7.3.
 | Platform | Qualcomm common kernel delta and soc-repo drivers, from 6.18 |
 | Layout | GKI: generic code built in, SoC and board drivers as modules |
 | Config | `gki_defconfig` + `vendor/redwood.config`, + `vendor/redwood-ksu.config` for root |
-| Root | Two builds: `noroot`, and `ksu` with KowSU (KOWX712/KernelSU df4de3f2) built in and SUSFS v2.4.0 as a module |
+| Root | Two builds: `noroot`, and `ksu` with KowSU (KOWX712/KernelSU df4de3f2) built in, no SUSFS |
 | Toolchain | Android Clang 22.0.2 (r596125), Rust 1.88.0, bindgen 0.72.1 |
 | Tested on | PixelOS 17.2 (QPR2) |
 
@@ -42,7 +42,6 @@ Root
 - Optional: the default build has none, `ROOT=1` builds the `ksu` variant
 - KowSU (KOWX712/KernelSU df4de3f2), built in
 - The su redirect reads the first syscall argument from `orig_x0`, as arm64 7.3 passes it (tiann/KernelSU#3983)
-- SUSFS v2.4.0 (`susfs_guard_lkm.ko`), loaded by ksud at post-fs-data, using the kernel's kallsyms tables
 
 Android
 - NetBpfLoad is given a 7.2 release from `newuname()`, so the QPR2 Tethering APEX loads its netd programs. To be removed once the ROM supports 7.3
@@ -75,7 +74,7 @@ toolchain it downloads itself.
 git clone --depth=1 https://github.com/Suvkernel/redwood-7.3-kernel
 cd redwood-7.3-kernel
 ./build.sh            # noroot
-ROOT=1 ./build.sh     # ksu: KowSU and SUSFS
+ROOT=1 ./build.sh     # ksu: KowSU
 ```
 
 Output goes to `../redwood-73-build/dist`. See [BUILDING.md](BUILDING.md)
@@ -85,7 +84,7 @@ for requirements, steps and options.
 
 Flash the zip from a rooted system on a ROM that uses the 6.18 or 7.3
 kernel, then reboot. It installs the kernel, `dtbo`, the modules and, in
-the `ksu` build, the SUSFS loader, and removes the 6.18 KernelSU LKM. The
+removes the 6.18 KernelSU LKM and the SUSFS loader of earlier builds. The
 `noroot` build has no root, so flash the next kernel from recovery. User data is not
 modified. To return to 6.18, flash a 6.18 Suvkernel zip the same way.
 
@@ -108,7 +107,7 @@ Tracked in
 
 - Google, for the Android Common Kernel
 - Qualcomm (CodeLinaro), for the lahaina/yupik platform
-- KowSU and SUSFS
+- KowSU
 - The Linux kernel community
 
 The ACK contribution guide is in [README.ACK.md](README.ACK.md).

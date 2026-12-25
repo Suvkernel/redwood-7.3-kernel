@@ -2,7 +2,7 @@
 # Build the redwood 7.3 kernel, its vendor modules, dtbo.img and a
 # flashable AnyKernel3 zip. See BUILDING.md.
 #
-#   ./build.sh                 everything: tools kernel susfs modules dtbo zip
+#   ./build.sh                 everything: tools kernel modules dtbo zip
 #   ./build.sh <step> [...]    only these steps, in the order given
 #   ./build.sh clean           remove build output, keep toolchain and sources
 
@@ -17,8 +17,8 @@ BUILD_NUMBER=${BUILD_NUMBER:-1}
 # per-task data lives past the end of task_struct), which android18-7.3 does
 # not have yet. Off until that is ported: WALT=1 builds it anyway.
 WALT=${WALT:-0}
-# ROOT=1 builds KowSU in (vendor/redwood-ksu.config) and ships the
-# SUSFS module. The default kernel has no root.
+# ROOT=1 builds KowSU in (vendor/redwood-ksu.config). The default kernel
+# has no root.
 ROOT=${ROOT:-0}
 BUILD_USER=${BUILD_USER:-build-user}
 BUILD_HOST=${BUILD_HOST:-build-host}
@@ -320,29 +320,6 @@ step_dtbo() {
 	echo "$DIST/dtbo.img"
 }
 
-# SUSFS v2.4.0 is a module that ksud loads with its own loader, which resolves
-# the module's unexported symbols through kallsyms. The kernel's loader would
-# refuse it, so modpost only warns, and it never goes in the boot ramdisk.
-# Built from a copy so no build output lands in the source tree.
-step_susfs() {
-	if ! ((ROOT)); then
-		log "No root (ROOT=0): skipping the SUSFS module"
-		return 0
-	fi
-	need_tools
-	need_kernel
-	local s=$WORK/susfs-lkm
-	rm -rf "$s"
-	cp -r "$KERNEL/drivers/kernelsu/susfs" "$s"
-	mkdir -p "$DIST" "$LOGS"
-	log "Building the SUSFS module (log: $LOGS/susfs.log)"
-	kmake KBUILD_MODPOST_WARN=1 M="$s" modules > "$LOGS/susfs.log" 2>&1 ||
-		{ tail -20 "$LOGS/susfs.log" >&2; die "SUSFS module build failed"; }
-	cp "$s/susfs_guard_lkm.ko" "$DIST/susfs_guard_lkm.ko"
-	"$CLANG_DIR/bin/llvm-strip" --strip-debug "$DIST/susfs_guard_lkm.ko"
-	rm -rf "$s"
-}
-
 # The built kernel has to match ROOT, or the zip would ship a kernel with
 # root under a no-root name, or the other way round.
 check_root_config() {
@@ -361,9 +338,6 @@ step_zip() {
 	[ -f "$DIST/hyperos/modules.load" ] || die "no modules in $DIST/hyperos, run: ./build.sh modules"
 	[ -f "$DIST/dtbo.img" ] || die "no $DIST/dtbo.img, run: ./build.sh dtbo"
 	check_root_config
-	if ((ROOT)); then
-		[ -f "$DIST/susfs_guard_lkm.ko" ] || die "no $DIST/susfs_guard_lkm.ko, run: ROOT=1 ./build.sh susfs"
-	fi
 	[ -f "$TC/AnyKernel3/.fetched-$AK3_SHA" ] || die "AnyKernel3 missing, run: ./build.sh tools"
 	local krel kver suvver date z=$WORK/zip zipfile root=noroot
 	if ((ROOT)); then
@@ -382,15 +356,11 @@ step_zip() {
 		--exclude=anykernel.sh --exclude=modules --exclude=patch --exclude=ramdisk \
 		"$TC/AnyKernel3/" "$z/"
 	sed -e "s/@KREL@/$krel/g" -e "s/@KVER@/$kver/g" -e "s/@DATE@/$date/g" \
-		-e "s/@SUVVER@/$suvver/g" -e "s/@BUILD@/$BUILD_NUMBER/g" \
+		-e "s/@SUVVER@/$suvver/g" -e "s/@BUILD@/$BUILD_NUMBER/g" -e "s/@ROOT@/$ROOT/g" \
 		"$KERNEL/redwood/anykernel.sh" > "$z/anykernel.sh"
 	cp "$DIST/Image" "$DIST/dtbo.img" "$z/"
 	cp -r "$DIST/modules" "$z/modules73"
 	cp -r "$DIST/hyperos" "$z/modules73-hyperos"
-	if ((ROOT)); then
-		mkdir -p "$z/susfs"
-		cp "$DIST/susfs_guard_lkm.ko" "$KERNEL/redwood/susfs/suvkernel-susfs.sh" "$z/susfs/"
-	fi
 	rm -f "$zipfile"
 	(cd "$z" && zip -qr9 "$zipfile" .)
 	rm -rf "$z"
@@ -418,11 +388,11 @@ step_clean() {
 }
 
 steps=("$@")
-((${#steps[@]})) || steps=(tools kernel susfs modules dtbo zip)
+((${#steps[@]})) || steps=(tools kernel modules dtbo zip)
 for s in "${steps[@]}"; do
 	case $s in
-	tools | kernel | susfs | modules | dtbo | zip | clean) ;;
-	*) die "unknown step '$s' (tools, kernel, susfs, modules, dtbo, zip, clean)" ;;
+	tools | kernel | modules | dtbo | zip | clean) ;;
+	*) die "unknown step '$s' (tools, kernel, modules, dtbo, zip, clean)" ;;
 	esac
 done
 mkdir -p "$WORK" "$LOGS"

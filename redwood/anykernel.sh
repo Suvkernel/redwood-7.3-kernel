@@ -105,25 +105,15 @@ flash_boot;
 ui_print "- Writing dtbo";
 flash_generic dtbo;
 
-# SUSFS v2.4.0 for this kernel: ksud has no module for android18-7.3 built in,
-# so a post-fs-data script loads ours, at the stage ksud would load its own.
-# /data has to be there (the KowSU manager, or a decrypted recovery).
-if [ ! -f $AKHOME/susfs/susfs_guard_lkm.ko ]; then
-  ui_print "- No-root build: KowSU and SUSFS are not included";
-elif [ -d /data/adb ]; then
-  ui_print "- Installing the SUSFS v2.4.0 loader";
-  mkdir -p /data/adb/suvkernel /data/adb/post-fs-data.d;
-  cp -f $AKHOME/susfs/susfs_guard_lkm.ko /data/adb/suvkernel/;
-  echo "$REL" > /data/adb/suvkernel/susfs.krel;
-  cp -f $AKHOME/susfs/suvkernel-susfs.sh /data/adb/post-fs-data.d/;
-  chmod 644 /data/adb/suvkernel/susfs_guard_lkm.ko /data/adb/suvkernel/susfs.krel;
-  chmod 755 /data/adb/suvkernel /data/adb/post-fs-data.d/suvkernel-susfs.sh;
-else
-  ui_print "- /data/adb not reachable: SUSFS loader not installed";
-  ui_print "  (flash from the KowSU manager to install it)";
+# Earlier ksu builds installed a SUSFS loader in /data/adb. This kernel has
+# no SUSFS: remove the loader so it does not load the old module.
+if [ -f /data/adb/post-fs-data.d/suvkernel-susfs.sh ] || [ -d /data/adb/suvkernel ]; then
+  ui_print "- Removing the SUSFS loader of earlier builds";
+  rm -f /data/adb/post-fs-data.d/suvkernel-susfs.sh;
+  rm -rf /data/adb/suvkernel;
 fi;
 
-if [ $KSU_REMOVED = 1 ] && [ -f $AKHOME/susfs/susfs_guard_lkm.ko ]; then
+if [ $KSU_REMOVED = 1 ] && [ @ROOT@ = 1 ]; then
   ui_print " " "Done. The 6.18 KernelSU module was removed: KowSU is built in.";
 elif [ $KSU_REMOVED = 1 ]; then
   ui_print " " "Done. The 6.18 KernelSU module was removed. This build has no root.";

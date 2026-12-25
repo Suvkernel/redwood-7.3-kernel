@@ -8,7 +8,6 @@ machine, from a clean clone:
   [redwood-7.3-modules](https://github.com/Suvkernel/redwood-7.3-modules),
 - `dtbo.img` from
   [redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees),
-- the SUSFS module,
 - a flashable AnyKernel3 zip with all of the above.
 
 It downloads its own toolchain, pinned to the exact versions the published
@@ -51,12 +50,11 @@ the output is in `../redwood-73-build/dist`:
 
 | File | What it is |
 |---|---|
-| `Suvkernel-<version>-redwood-b<N>-<noroot\|ksu>-<date>.zip` | Flashable zip: kernel, all modules, dtbo, and with `ROOT=1` SUSFS |
+| `Suvkernel-<version>-redwood-b<N>-<noroot\|ksu>-<date>.zip` | Flashable zip: kernel, all modules and dtbo |
 | `Image` | The kernel |
 | `dtbo.img` | redwood's board overlay |
 | `modules/` | All 282 modules, stripped, with `modules.load` and the `depmod` files |
 | `hyperos/` | The HyperOS-only modules |
-| `susfs_guard_lkm.ko` | With `ROOT=1`: SUSFS v2.4.0, loaded by ksud at boot |
 
 ## Steps
 
@@ -68,10 +66,9 @@ changing one:
 |---|---|
 | `tools` | Downloads the toolchain into `toolchain/`. Skips what is already there |
 | `kernel` | Configures with `gki_defconfig` + `vendor/redwood.config` (+ `vendor/redwood-ksu.config` with `ROOT=1`), builds `Image` and the in-tree modules |
-| `susfs` | With `ROOT=1`, builds the SUSFS module from `drivers/kernelsu/susfs` into `dist/susfs_guard_lkm.ko`. Skipped otherwise |
 | `modules` | Clones redwood-7.3-modules (once), builds the vendor modules, collects all 282 into `dist/modules` |
 | `dtbo` | Clones redwood-7.3-devicetrees (once), builds `dist/dtbo.img` |
-| `zip` | Packs `Image`, `dtbo.img`, the modules and, with `ROOT=1`, SUSFS into the AnyKernel3 zip |
+| `zip` | Packs `Image`, `dtbo.img` and the modules into the AnyKernel3 zip |
 | `clean` | Deletes the build output. The toolchain and the cloned sources stay |
 
 ```sh
@@ -97,7 +94,7 @@ Set these as environment variables, for example
 | `MODULES_REF`, `DT_REF` | `main` | Branch of the modules and devicetrees repositories to clone |
 | `CLANG_DIR` | downloaded | Use an existing `clang-r596125` directory instead of downloading one |
 | `PAHOLE` | downloaded | Use an existing pahole instead of downloading one |
-| `ROOT` | `0` | `1` builds KowSU in and ships SUSFS. The default kernel has no root. The `kernel` and `zip` steps have to use the same value |
+| `ROOT` | `0` | `1` builds KowSU in. The default kernel has no root. The `kernel` and `zip` steps have to use the same value |
 | `WALT` | `0` | `1` builds `sched-walt.ko`. It needs the android17 dynamic task_struct size, which 7.3 lacks, so it stays off |
 | `SIGN_KEY` | `~/.suvkernel-keys/suvkernel` | Key pair (`.pk8`, `.x509.pem`) the zip is signed with. Without it the zip is unsigned |
 
@@ -116,9 +113,8 @@ redwood-73-build/
   redwood-7.3-modules/       vendor module sources
   redwood-7.3-devicetrees/   devicetree sources
   vb/                        vendor module builds, one directory and log per tree
-  susfs-lkm/                 SUSFS module build
   out-dt/                    devicetree build
-  logs/                      kernel.log, susfs.log, dt.log, depmod.log
+  logs/                      kernel.log, dt.log, depmod.log
   dist/                      the results
 ```
 
@@ -158,8 +154,8 @@ install on any other ROM.
 3. Reboot.
 
 It replaces the kernel in `boot`, puts the matching modules in the boot
-ramdisk, writes `dtbo` and, in a `ROOT=1` build, installs the SUSFS loader to
-`/data/adb/suvkernel`. It also removes the 6.18 KernelSU LKM, which cannot
+ramdisk, writes `dtbo` and removes the SUSFS loader of earlier builds from
+`/data/adb`. It also removes the 6.18 KernelSU LKM, which cannot
 load on 7.3. A `ROOT=1` build has KowSU built in; the default build
 has no root. Keep a backup of your `boot` and `dtbo` before
 you flash a kernel you built yourself.
@@ -190,9 +186,6 @@ README.
   against that exact `vmlinux`. `build.sh kernel` always builds both in one
   go. The vendor modules use distilled BTF and don't care.
 - **The modules aren't signed.**
-- **SUSFS stays out of the boot ramdisk.** It uses symbols the kernel
-  doesn't export, so only ksud's loader can load it. modpost warns about
-  them, which is expected.
 - **`sync_fence` and `hw_fence` fail to build.** They're in mm-drivers but
   yupik doesn't use them, so that's expected.
 - `modules.list` and `modules.load` in [`redwood/`](redwood) say which
