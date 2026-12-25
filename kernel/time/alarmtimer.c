@@ -259,7 +259,12 @@ static int alarmtimer_suspend(struct device *dev)
 		return 0;
 
 	if (ktime_to_ns(min) < 2 * NSEC_PER_SEC) {
-		pm_wakeup_event(dev, 2 * MSEC_PER_SEC);
+		/*
+		 * Stay awake only until the alarm fires, not a full 2 s: an
+		 * alarm due in a few ms otherwise held the system up long after
+		 * it ran, on every suspend attempt.
+		 */
+		pm_wakeup_event(dev, DIV_ROUND_UP(ktime_to_ns(min), NSEC_PER_MSEC));
 		return -EBUSY;
 	}
 
