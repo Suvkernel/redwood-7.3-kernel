@@ -39,7 +39,7 @@ fi;
 # /kernelsu.ko and then runs /init.real. That module is built for the
 # android17-6.18 KMI: its task_struct offsets are wrong on 7.3 and loading it
 # bootloops. Put the real init back and drop the module. This kernel has
-# KernelSU-Next built in, so root stays (use the KernelSU-Next manager).
+# KowSU built in, so root stays (use the KowSU manager).
 KSU_REMOVED=0;
 if [ -f $RAMDISK/kernelsu.ko ] && [ -f $RAMDISK/init.real ]; then
   ui_print "- Removing KernelSU (LKM, built for 6.18) from the boot ramdisk";
@@ -107,9 +107,9 @@ flash_generic dtbo;
 
 # SUSFS v2.4.0 for this kernel: ksud has no module for android18-7.3 built in,
 # so a post-fs-data script loads ours, at the stage ksud would load its own.
-# /data has to be there (the KernelSU-Next manager, or a decrypted recovery).
+# /data has to be there (the KowSU manager, or a decrypted recovery).
 if [ ! -f $AKHOME/susfs/susfs_guard_lkm.ko ]; then
-  ui_print "- No-root build: KernelSU-Next and SUSFS are not included";
+  ui_print "- No-root build: KowSU and SUSFS are not included";
 elif [ -d /data/adb ]; then
   ui_print "- Installing the SUSFS v2.4.0 loader";
   mkdir -p /data/adb/suvkernel /data/adb/post-fs-data.d;
@@ -120,11 +120,11 @@ elif [ -d /data/adb ]; then
   chmod 755 /data/adb/suvkernel /data/adb/post-fs-data.d/suvkernel-susfs.sh;
 else
   ui_print "- /data/adb not reachable: SUSFS loader not installed";
-  ui_print "  (flash from the KernelSU-Next manager to install it)";
+  ui_print "  (flash from the KowSU manager to install it)";
 fi;
 
 if [ $KSU_REMOVED = 1 ] && [ -f $AKHOME/susfs/susfs_guard_lkm.ko ]; then
-  ui_print " " "Done. The 6.18 KernelSU module was removed: KernelSU-Next is built in.";
+  ui_print " " "Done. The 6.18 KernelSU module was removed: KowSU is built in.";
 elif [ $KSU_REMOVED = 1 ]; then
   ui_print " " "Done. The 6.18 KernelSU module was removed. This build has no root.";
 else

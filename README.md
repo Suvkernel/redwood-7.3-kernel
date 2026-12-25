@@ -11,7 +11,7 @@ platform of the redwood 6.18 kernel onto Android Common Kernel 7.3.
 | Platform | Qualcomm common kernel delta and soc-repo drivers, from 6.18 |
 | Layout | GKI: generic code built in, SoC and board drivers as modules |
 | Config | `gki_defconfig` + `vendor/redwood.config`, + `vendor/redwood-ksu.config` for root |
-| Root | Two builds: `noroot`, and `ksu` with KernelSU-Next v3.4.2 built in and SUSFS v2.4.0 as a module |
+| Root | Two builds: `noroot`, and `ksu` with KowSU (KOWX712/KernelSU df4de3f2) built in and SUSFS v2.4.0 as a module |
 | Toolchain | Android Clang 22.0.2 (r596125), Rust 1.88.0, bindgen 0.72.1 |
 | Tested on | PixelOS 17.2 (QPR2) |
 
@@ -40,7 +40,7 @@ Platform
 
 Root
 - Optional: the default build has none, `ROOT=1` builds the `ksu` variant
-- KernelSU-Next v3.4.2, built in
+- KowSU (KOWX712/KernelSU df4de3f2), built in
 - The su redirect reads the first syscall argument from `orig_x0`, as arm64 7.3 passes it (tiann/KernelSU#3983)
 - SUSFS v2.4.0 (`susfs_guard_lkm.ko`), loaded by ksud at post-fs-data, using the kernel's kallsyms tables
 
@@ -75,7 +75,7 @@ toolchain it downloads itself.
 git clone --depth=1 https://github.com/Suvkernel/redwood-7.3-kernel
 cd redwood-7.3-kernel
 ./build.sh            # noroot
-ROOT=1 ./build.sh     # ksu: KernelSU-Next and SUSFS
+ROOT=1 ./build.sh     # ksu: KowSU and SUSFS
 ```
 
 Output goes to `../redwood-73-build/dist`. See [BUILDING.md](BUILDING.md)
@@ -108,7 +108,7 @@ Tracked in
 
 - Google, for the Android Common Kernel
 - Qualcomm (CodeLinaro), for the lahaina/yupik platform
-- KernelSU-Next and SUSFS
+- KowSU and SUSFS
 - The Linux kernel community
 
 The ACK contribution guide is in [README.ACK.md](README.ACK.md).

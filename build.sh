@@ -17,7 +17,7 @@ BUILD_NUMBER=${BUILD_NUMBER:-1}
 # per-task data lives past the end of task_struct), which android18-7.3 does
 # not have yet. Off until that is ported: WALT=1 builds it anyway.
 WALT=${WALT:-0}
-# ROOT=1 builds KernelSU-Next in (vendor/redwood-ksu.config) and ships the
+# ROOT=1 builds KowSU in (vendor/redwood-ksu.config) and ships the
 # SUSFS module. The default kernel has no root.
 ROOT=${ROOT:-0}
 BUILD_USER=${BUILD_USER:-build-user}

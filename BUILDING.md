@@ -97,7 +97,7 @@ Set these as environment variables, for example
 | `MODULES_REF`, `DT_REF` | `main` | Branch of the modules and devicetrees repositories to clone |
 | `CLANG_DIR` | downloaded | Use an existing `clang-r596125` directory instead of downloading one |
 | `PAHOLE` | downloaded | Use an existing pahole instead of downloading one |
-| `ROOT` | `0` | `1` builds KernelSU-Next in and ships SUSFS. The default kernel has no root. The `kernel` and `zip` steps have to use the same value |
+| `ROOT` | `0` | `1` builds KowSU in and ships SUSFS. The default kernel has no root. The `kernel` and `zip` steps have to use the same value |
 | `WALT` | `0` | `1` builds `sched-walt.ko`. It needs the android17 dynamic task_struct size, which 7.3 lacks, so it stays off |
 | `SIGN_KEY` | `~/.suvkernel-keys/suvkernel` | Key pair (`.pk8`, `.x509.pem`) the zip is signed with. Without it the zip is unsigned |
 
@@ -160,7 +160,7 @@ install on any other ROM.
 It replaces the kernel in `boot`, puts the matching modules in the boot
 ramdisk, writes `dtbo` and, in a `ROOT=1` build, installs the SUSFS loader to
 `/data/adb/suvkernel`. It also removes the 6.18 KernelSU LKM, which cannot
-load on 7.3. A `ROOT=1` build has KernelSU-Next built in; the default build
+load on 7.3. A `ROOT=1` build has KowSU built in; the default build
 has no root. Keep a backup of your `boot` and `dtbo` before
 you flash a kernel you built yourself.
 

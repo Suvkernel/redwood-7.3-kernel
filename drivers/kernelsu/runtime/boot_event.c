@@ -1,4 +1,5 @@
 #include "feature/selinux_hide.h"
+#include "feature/avc_spoof.h"
 #include <linux/err.h>
 #include <linux/fs.h>
 #include <linux/namei.h>
@@ -14,8 +15,6 @@
 
 bool ksu_module_mounted __read_mostly = false;
 bool ksu_boot_completed __read_mostly = false;
-
-extern void ksu_avc_spoof_late_init(void);
 
 void on_post_fs_data(void)
 {
