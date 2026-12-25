@@ -22,9 +22,9 @@ WALT=${WALT:-0}
 ROOT=${ROOT:-0}
 BUILD_USER=${BUILD_USER:-build-user}
 BUILD_HOST=${BUILD_HOST:-build-host}
-MODULES_REPO=${MODULES_REPO:-https://github.com/Suvkernel/redwood-7.3-modules}
+MODULES_REPO=${MODULES_REPO:-https://github.com/xiaomi-sm7325-devs/redwood-7.3-modules}
 MODULES_REF=${MODULES_REF:-main}
-DT_REPO=${DT_REPO:-https://github.com/Suvkernel/redwood-7.3-devicetrees}
+DT_REPO=${DT_REPO:-https://github.com/xiaomi-sm7325-devs/redwood-7.3-devicetrees}
 DT_REF=${DT_REF:-main}
 # Key the zip is signed with (<name>.pk8 and <name>.x509.pem). Recovery
 # builds from the redwood device tree trust its certificate, so a signed zip

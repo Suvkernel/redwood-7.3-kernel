@@ -5,9 +5,9 @@ machine, from a clean clone:
 
 - the kernel `Image` and the in-tree modules,
 - the vendor modules from
-  [redwood-7.3-modules](https://github.com/Suvkernel/redwood-7.3-modules),
+  [redwood-7.3-modules](https://github.com/xiaomi-sm7325-devs/redwood-7.3-modules),
 - `dtbo.img` from
-  [redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees),
+  [redwood-7.3-devicetrees](https://github.com/xiaomi-sm7325-devs/redwood-7.3-devicetrees),
 - a flashable AnyKernel3 zip with all of the above.
 
 It downloads its own toolchain, pinned to the exact versions the published
@@ -40,7 +40,7 @@ few common build packages.
 ## Quick start
 
 ```sh
-git clone --depth=1 https://github.com/Suvkernel/redwood-7.3-kernel
+git clone --depth=1 https://github.com/xiaomi-sm7325-devs/redwood-7.3-kernel
 cd redwood-7.3-kernel
 ./build.sh
 ```

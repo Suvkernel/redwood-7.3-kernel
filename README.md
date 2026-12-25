@@ -17,16 +17,16 @@ platform of the redwood 6.18 kernel onto Android Common Kernel 7.3.
 
 Build #97 is the current stable release of the 7.3 kernel. The 6.18 kernel
 has been in use for longer and is still maintained:
-[redwood-6.18-kernel](https://github.com/Suvkernel/redwood-6.18-kernel).
+[redwood-6.18-kernel](https://github.com/xiaomi-sm7325-devs/redwood-6.18-kernel).
 
 ## Repositories
 
 | Repository | Contents |
 |---|---|
 | **redwood-7.3-kernel** (this one) | The kernel |
-| [redwood-7.3-modules](https://github.com/Suvkernel/redwood-7.3-modules) | Vendor and out-of-tree modules and their build scripts |
-| [redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees) | The SoC and redwood devicetrees (dtb and dtbo) and the port status |
-| [device_xiaomi_redwood-kernel-7.3](https://github.com/Suvkernel/device_xiaomi_redwood-kernel-7.3) | Prebuilt Image, modules, dtb and dtbo for ROM builds: `main` is the `ksu` build, `noroot` the build without root |
+| [redwood-7.3-modules](https://github.com/xiaomi-sm7325-devs/redwood-7.3-modules) | Vendor and out-of-tree modules and their build scripts |
+| [redwood-7.3-devicetrees](https://github.com/xiaomi-sm7325-devs/redwood-7.3-devicetrees) | The SoC and redwood devicetrees (dtb and dtbo) and the port status |
+| [device_xiaomi_redwood-kernel-7.3](https://github.com/xiaomi-sm7325-devs/device_xiaomi_redwood-kernel-7.3) | Prebuilt Image, modules, dtb and dtbo for ROM builds: `main` is the `ksu` build, `noroot` the build without root |
 
 ## Changes on top of ACK
 
@@ -71,7 +71,7 @@ flashable zip on any x86_64 Linux machine, with a pinned
 toolchain it downloads itself.
 
 ```sh
-git clone --depth=1 https://github.com/Suvkernel/redwood-7.3-kernel
+git clone --depth=1 https://github.com/xiaomi-sm7325-devs/redwood-7.3-kernel
 cd redwood-7.3-kernel
 ./build.sh            # noroot
 ROOT=1 ./build.sh     # ksu: KowSU
@@ -98,7 +98,7 @@ with the Image.
 ## Status
 
 Tracked in
-[redwood-7.3-devicetrees](https://github.com/Suvkernel/redwood-7.3-devicetrees#status).
+[redwood-7.3-devicetrees](https://github.com/xiaomi-sm7325-devs/redwood-7.3-devicetrees#status).
 
 - Working: boot, display, GPU, touch with double tap to wake, Wi-Fi, both SIMs with 5G, calls, speaker, earpiece, 3.5 mm and USB-C headphones (including calls through USB audio offload), camera, Bluetooth, fingerprint, sensors, charging, root
 - Not yet verified on 7.3: deep sleep over long idle periods
